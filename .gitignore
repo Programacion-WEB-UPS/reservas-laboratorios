@@ -5,3 +5,9 @@ dist/
 !.env.example
 .DS_Store
 server/data/
+
+backend/data/
+*.sqlite
+*.db
+*.sqlite-wal
+*.sqlite-shm

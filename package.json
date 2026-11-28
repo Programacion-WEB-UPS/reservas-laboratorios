@@ -5,11 +5,16 @@
   "engines": {
     "node": "24.x"
   },
-  "workspaces": ["client", "server"],
+  "workspaces": [
+    "client",
+    "backend"
+  ],
   "scripts": {
     "dev:client": "npm run dev --workspace client",
-    "dev:server": "npm run dev --workspace server",
-    "db:init": "npm run db:init --workspace server",
-    "build": "npm run build --workspace client"
+    "dev:server": "npm run dev --workspace backend",
+    "db:init": "npm run db:init --workspace backend",
+    "build": "npm run build --workspace client",
+    "db:seed": "npm run db:seed --workspace backend",
+    "db:reset": "npm run db:reset --workspace backend"
   }
 }
