@@ -11,11 +11,11 @@ Proyecto integrador de Programación y Plataformas Web para gestionar reservas d
 | `backend/db/` | Conexión e inicialización de SQLite. |
 | `backend/data/` | Base generada localmente e ignorada por Git. |
 
-React consulta la API y Express accede a SQLite mediante `better-sqlite3`. El proyecto usa npm workspaces para instalar las dependencias desde la raíz.
+React consulta la API y Express accede a SQLite mediante `node:sqlite`, incluido en Node.js. El proyecto usa npm workspaces para instalar las dependencias desde la raíz.
 
 ## Ejecutar localmente
 
-Usa Node.js 24 y npm. Si usas nvm, ejecuta `nvm install` y `nvm use` desde la raíz.
+Usa Node.js 26.13.0 y npm. Si usas nvm, ejecuta `nvm install` y `nvm use` desde la raíz.
 
 Instala las dependencias e inicializa la base desde la raíz del proyecto.
 

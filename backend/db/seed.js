@@ -1,12 +1,12 @@
 import bcrypt from 'bcryptjs';
-import { db } from './database.js';
+import { db, runTransaction } from './database.js';
 
 const roles = ['Administrador', 'Docente', 'Estudiante'];
 const cuentas = ['admin','docente','estudiante'];
 
-db.transaction(() => {
+runTransaction(() => {
   // El marcador evita duplicar o sobrescribir datos modificados después de la primera carga.
-  if (db.pragma('user_version', { simple: true }) === 1) return;
+  if (db.prepare('PRAGMA user_version').get().user_version === 1) return;
   const usuario = db.prepare('INSERT INTO usuarios(nombre,correo,password_hash,rol) VALUES (?,?,?,?)');
   const [admin, docente, estudiante] = cuentas.map((nombre, i) =>
     usuario.run(nombre, nombre + '@ups.edu.ec', bcrypt.hashSync(nombre + '123', 10), roles[i]).lastInsertRowid);
@@ -38,7 +38,7 @@ db.transaction(() => {
   const aviso = db.prepare('INSERT INTO notificaciones(usuario_id,tipo,titulo,mensaje) VALUES (?,?,?,?)');
   aviso.run(admin,'nueva_solicitud','Solicitud pendiente','Revisa la solicitud de Programación.');
   aviso.run(estudiante,'reserva_aprobada','Reserva aprobada','Tu equipo de Redes está reservado.');
-  db.pragma('user_version = 1');
-}).immediate();
+  db.exec('PRAGMA user_version = 1');
+});
 db.close();
 for (const nombre of cuentas) console.log(nombre + '@ups.edu.ec / ' + nombre + '123 (cuenta de prueba)');
