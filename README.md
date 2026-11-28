@@ -1,17 +1,17 @@
 # LabReserva
 
-Proyecto integrador de Programación y Plataformas Web para gestionar reservas de laboratorios y equipos. Esta primera entrega incluye el arranque local de React, Express y SQLite. El equipo diseñará el modelo de datos y los datos de prueba antes de implementar los módulos.
+Proyecto integrador de Programación y Plataformas Web para gestionar reservas de laboratorios y equipos. Esta primera entrega incluye el arranque local de React, Express y SQLite. La base local incluye siete tablas y datos de prueba para los tres roles.
 
 ## Estructura
 
 | Carpeta | Contenido |
 | --- | --- |
 | `client/` | Interfaz en React con Vite y servicio para consultar la API. |
-| `server/` | API REST en Express. |
-| `server/src/db/` | Conexión e inicialización de SQLite. |
-| `server/data/` | Base generada localmente e ignorada por Git. |
+| `backend/` | API REST en Express. |
+| `backend/db/` | Conexión e inicialización de SQLite. |
+| `backend/data/` | Base generada localmente e ignorada por Git. |
 
-React consulta la API y Express accede a SQLite mediante el módulo `node:sqlite` incluido en Node.js. El proyecto usa npm workspaces para instalar las dependencias desde la raíz.
+React consulta la API y Express accede a SQLite mediante `better-sqlite3`. El proyecto usa npm workspaces para instalar las dependencias desde la raíz.
 
 ## Ejecutar localmente
 
@@ -22,6 +22,7 @@ Instala las dependencias e inicializa la base desde la raíz del proyecto.
 ```bash
 npm ci
 npm run db:init
+npm run db:seed
 ```
 
 En una terminal, inicia la API.
@@ -40,14 +41,26 @@ Abre [LabReserva en el navegador](http://127.0.0.1:5173). La pantalla debe mostr
 
 Para verificar que el frontend compila, ejecuta `npm run build`.
 
-## Primera subida a GitHub
+## Base de datos
 
-Si vas a crear un repositorio vacío llamado `reservas-laboratorios`, ejecuta lo siguiente desde esta carpeta. Cambia `TU_USUARIO` por tu usuario o por el nombre de la organización.
+Cada integrante genera su archivo local en `backend/data/reservas.sqlite`. Para reconstruirlo desde cero, detén el servidor y ejecuta `npm run db:reset`. Este comando elimina los datos de las siete tablas y vuelve a cargar los ejemplos.
 
-```bash
-git init -b main
-git add .
-git commit -m "Crea la estructura inicial de LabReserva"
-git remote add origin https://github.com/TU_USUARIO/reservas-laboratorios.git
-git push -u origin main
+```mermaid
+erDiagram
+  laboratorios ||--o{ equipos : contiene
+  laboratorios ||--o{ horarios_bloqueos : define
+  laboratorios ||--o{ reservas : recibe
+  usuarios ||--o{ reservas : solicita
+  equipos o|--o{ reservas : ocupa
+  equipos ||--o{ incidencias : presenta
+  usuarios ||--o{ incidencias : reporta
+  usuarios ||--o{ notificaciones : recibe
 ```
+
+| Rol | Correo de prueba | Contraseña de prueba |
+| --- | --- | --- |
+| Administrador | admin@ups.edu.ec | admin123 |
+| Docente | docente@ups.edu.ec | docente123 |
+| Estudiante | estudiante@ups.edu.ec | estudiante123 |
+
+Envía `POST /api/auth/login` con un objeto JSON con los campos `correo` y `password`. Usa el token de respuesta en la cabecera `Authorization: Bearer <token>` al consultar `GET /api/auth/me`. Las sesiones duran ocho horas y se descartan al reiniciar el servidor. Para proteger las nuevas rutas usa primero `requireSession` y después `requireRole('Administrador')` u otro rol admitido.
