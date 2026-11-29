@@ -55,3 +55,70 @@ export async function getRolePanel(token, rolePath) {
 
   return response.json();
 }
+
+export async function getUsers(token) {
+  const response = await fetch('/api/usuarios', {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data.error || 'No se pudo cargar la lista de usuarios.');
+  }
+
+  return data;
+}
+
+export async function createUser(token, userData) {
+  const response = await fetch('/api/usuarios', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(userData),
+  });
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data.error || 'No se pudo crear el usuario.');
+  }
+
+  return data;
+}
+
+export async function updateUser(token, id, userData) {
+  const response = await fetch(`/api/usuarios/${id}`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(userData),
+  });
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data.error || 'No se pudo actualizar el usuario.');
+  }
+
+  return data;
+}
+
+export async function setUserActiveStatus(token, id, activo) {
+  const response = await fetch(`/api/usuarios/${id}/estado`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ activo }),
+  });
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data.error || 'No se pudo cambiar el estado del usuario.');
+  }
+
+  return data;
+}
