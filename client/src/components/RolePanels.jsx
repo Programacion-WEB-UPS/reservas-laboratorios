@@ -1,14 +1,45 @@
+import { useState } from 'react';
 import UserManagement from './UserManagement.jsx';
 import ReportsPanel from './ReportsPanel.jsx';
+import LaboratorioManagement from './LaboratorioManagement.jsx';
 
 export function AdminPanel({ usuario }) {
+  const [seccion, setSeccion] = useState('usuarios');
+
   return (
     <section>
       <h2>Panel de Administrador</h2>
       <p>Bienvenido, <strong>{usuario.nombre}</strong> ({usuario.correo}).</p>
-      <UserManagement currentUserId={usuario.id} />
+
+      <nav aria-label="Secciones de administrador">
+        <button
+          type="button"
+          onClick={() => setSeccion('usuarios')}
+          disabled={seccion === 'usuarios'}
+        >
+          Usuarios
+        </button>
+        <button
+          type="button"
+          onClick={() => setSeccion('laboratorios')}
+          disabled={seccion === 'laboratorios'}
+        >
+          Laboratorios
+        </button>
+        <button
+          type="button"
+          onClick={() => setSeccion('reportes')}
+          disabled={seccion === 'reportes'}
+        >
+          Reportes
+        </button>
+      </nav>
+
       <hr />
-      <ReportsPanel />
+
+      {seccion === 'usuarios' && <UserManagement currentUserId={usuario.id} />}
+      {seccion === 'laboratorios' && <LaboratorioManagement />}
+      {seccion === 'reportes' && <ReportsPanel />}
     </section>
   );
 }
