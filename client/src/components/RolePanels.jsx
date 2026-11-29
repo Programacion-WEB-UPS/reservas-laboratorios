@@ -1,3 +1,4 @@
+import HorariosPanel from './HorariosPanel.jsx';
 import EquipoManagement from './EquipoManagement.jsx';
 import { useState } from 'react';
 import UserManagement from './UserManagement.jsx';
@@ -37,6 +38,9 @@ export function AdminPanel({ usuario }) {
         <button type="button" onClick={() => setSeccion('equipos')} disabled={seccion === 'equipos'}>
           Equipos
         </button>
+        <button type="button" onClick={() => setSeccion('horarios')} disabled={seccion === 'horarios'}>
+          Horarios
+        </button>
       </nav>
 
       <hr />
@@ -44,6 +48,7 @@ export function AdminPanel({ usuario }) {
       {seccion === 'usuarios' && <UserManagement currentUserId={usuario.id} />}
       {seccion === 'laboratorios' && <LaboratorioManagement />}
       {seccion === 'equipos' && <EquipoManagement />}
+      {seccion === 'horarios' && <HorariosPanel />}
       {seccion === 'reportes' && <ReportsPanel />}
     </section>
   );
