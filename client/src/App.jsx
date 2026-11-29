@@ -1,18 +1,37 @@
 import { useEffect, useState } from 'react';
-import { checkHealth, getCurrentUser, login } from './services/api.js';
+import { checkHealth, getCurrentUser, getRolePanel, login } from './services/api.js';
 import LoginForm from './components/LoginForm.jsx';
+import { AdminPanel, DocentePanel, EstudiantePanel } from './components/RolePanels.jsx';
 
 const TOKEN_KEY = 'labreserva_token';
+
+function getRolePath(rol = '') {
+  const normalized = rol.toLowerCase();
+  if (normalized.includes('admin')) return 'admin';
+  if (normalized.includes('docente')) return 'docente';
+  return 'estudiante';
+}
+
+function getHashPath() {
+  return window.location.hash.replace(/^#\/?/, '') || '';
+}
 
 export default function App() {
   const [apiStatus, setApiStatus] = useState('Comprobando conexión...');
   const [usuario, setUsuario] = useState(null);
-  const [error, setError] = useState('');
+  const [rutaActual, setRutaActual] = useState(getHashPath());
+  const [panelError, setPanelError] = useState('');
+  const [loginError, setLoginError] = useState('');
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    const controller = new AbortController();
+    const onHashChange = () => setRutaActual(getHashPath());
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
 
+  useEffect(() => {
+    const controller = new AbortController();
     checkHealth(controller.signal)
       .then(() => setApiStatus('API y base de datos conectadas.'))
       .catch(() => {
@@ -20,7 +39,6 @@ export default function App() {
           setApiStatus('API no disponible. Inicia el backend y recarga.');
         }
       });
-
     return () => controller.abort();
   }, []);
 
@@ -29,22 +47,49 @@ export default function App() {
     if (!savedToken) return;
 
     getCurrentUser(savedToken)
-      .then((user) => setUsuario(user))
+      .then((user) => {
+        setUsuario(user);
+        if (!getHashPath()) {
+          window.location.hash = `#/${getRolePath(user.rol)}`;
+        }
+      })
       .catch(() => {
         localStorage.removeItem(TOKEN_KEY);
         setUsuario(null);
+        setLoginError('Tu sesión venció. Inicia sesión nuevamente.');
       });
   }, []);
 
+  useEffect(() => {
+    if (!usuario || !rutaActual) return;
+    const token = localStorage.getItem(TOKEN_KEY);
+    if (!token) return;
+
+    setPanelError('');
+    getRolePanel(token, rutaActual).catch((err) => {
+      if (err.message === 'SESION_VENCIDA') {
+        localStorage.removeItem(TOKEN_KEY);
+        setUsuario(null);
+        setLoginError('Tu sesión venció. Inicia sesión nuevamente.');
+      } else if (err.message === 'ACCESO_DENEGADO') {
+        setPanelError(`Acceso denegado: tu rol (${usuario.rol}) no puede entrar a #/${rutaActual}.`);
+      } else {
+        setPanelError(err.message);
+      }
+    });
+  }, [usuario, rutaActual]);
+
   async function handleLogin(correo, password) {
-    setError('');
+    setLoginError('');
+    setPanelError('');
     setLoading(true);
     try {
       const { token, usuario: loggedUser } = await login(correo, password);
       localStorage.setItem(TOKEN_KEY, token);
       setUsuario(loggedUser);
+      window.location.hash = `#/${getRolePath(loggedUser.rol)}`;
     } catch (err) {
-      setError(err.message);
+      setLoginError(err.message);
     } finally {
       setLoading(false);
     }
@@ -53,6 +98,27 @@ export default function App() {
   function handleLogout() {
     localStorage.removeItem(TOKEN_KEY);
     setUsuario(null);
+    setPanelError('');
+    window.location.hash = '';
+  }
+
+  function renderPanel() {
+    const userPath = getRolePath(usuario.rol);
+    if (panelError || rutaActual !== userPath) {
+      return (
+        <section role="alert">
+          <h2>Acceso denegado</h2>
+          <p>{panelError || `Tu cuenta de ${usuario.rol} no tiene permiso para ver esta sección.`}</p>
+          <button type="button" onClick={() => { window.location.hash = `#/${userPath}`; }}>
+            Volver a mi panel
+          </button>
+        </section>
+      );
+    }
+
+    if (userPath === 'admin') return <AdminPanel usuario={usuario} />;
+    if (userPath === 'docente') return <DocentePanel usuario={usuario} />;
+    return <EstudiantePanel usuario={usuario} />;
   }
 
   return (
@@ -61,17 +127,14 @@ export default function App() {
       <p role="status">{apiStatus}</p>
 
       {!usuario ? (
-        <LoginForm onLogin={handleLogin} error={error} loading={loading} />
+        <LoginForm onLogin={handleLogin} error={loginError} loading={loading} />
       ) : (
-        <section>
-          <h2>Panel de {usuario.rol}</h2>
-          <p>
-            Bienvenido, <strong>{usuario.nombre}</strong> ({usuario.correo})
-          </p>
+        <>
+          {renderPanel()}
           <button type="button" onClick={handleLogout}>
             Cerrar sesión
           </button>
-        </section>
+        </>
       )}
     </main>
   );
