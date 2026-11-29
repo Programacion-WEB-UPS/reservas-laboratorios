@@ -55,7 +55,81 @@ erDiagram
   equipos ||--o{ incidencias : presenta
   usuarios ||--o{ incidencias : reporta
   usuarios ||--o{ notificaciones : recibe
+
+  usuarios {
+    INTEGER id PK
+    TEXT nombre
+    TEXT correo UK
+    TEXT password_hash
+    TEXT rol
+    INTEGER activo
+    DATETIME created_at
+  }
+  laboratorios {
+    INTEGER id PK
+    TEXT nombre
+    TEXT ubicacion
+    INTEGER capacidad
+    TEXT software_instalado
+    TEXT foto_url
+    TEXT estado
+  }
+  equipos {
+    INTEGER id PK
+    TEXT codigo UK
+    TEXT tipo
+    INTEGER laboratorio_id FK
+    TEXT estado
+  }
+  horarios_bloqueos {
+    INTEGER id PK
+    INTEGER laboratorio_id FK
+    TEXT tipo
+    INTEGER dia_semana
+    TEXT fecha_especifica
+    TEXT hora_inicio
+    TEXT hora_fin
+    TEXT motivo
+  }
+  reservas {
+    INTEGER id PK
+    INTEGER usuario_id FK
+    INTEGER laboratorio_id FK
+    INTEGER equipo_id FK
+    TEXT tipo_reserva
+    TEXT fecha
+    TEXT hora_inicio
+    TEXT hora_fin
+    TEXT asignatura
+    TEXT motivo
+    TEXT estado
+    TEXT mensaje_admin
+    DATETIME created_at
+  }
+  incidencias {
+    INTEGER id PK
+    INTEGER equipo_id FK
+    INTEGER usuario_id FK
+    TEXT descripcion
+    TEXT prioridad
+    TEXT estado
+    DATETIME created_at
+    DATETIME updated_at
+  }
+  notificaciones {
+    INTEGER id PK
+    INTEGER usuario_id FK
+    TEXT tipo
+    TEXT titulo
+    TEXT mensaje
+    INTEGER leida
+    DATETIME created_at
+  }
 ```
+
+**Cómo leer el modelo.** PK identifica cada registro, FK enlaza dos tablas y UK indica un valor único. Toda reserva pertenece a un usuario y a un laboratorio. Para reservar el laboratorio completo, `equipo_id` queda vacío. Para reservar un equipo, SQLite comprueba que la pareja `(equipo_id, laboratorio_id)` corresponde a un equipo de ese laboratorio.
+
+Una fila de `horarios_bloqueos` usa `dia_semana` para un horario recurrente o `fecha_especifica` para un día concreto. Las restricciones completas están en [el esquema SQL](backend/db/schema.sql).
 
 | Rol | Correo de prueba | Contraseña de prueba |
 | --- | --- | --- |
