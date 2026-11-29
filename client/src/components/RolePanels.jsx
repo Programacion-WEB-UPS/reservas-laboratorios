@@ -1,4 +1,5 @@
 import UserManagement from './UserManagement.jsx';
+import ReportsPanel from './ReportsPanel.jsx';
 
 export function AdminPanel({ usuario }) {
   return (
@@ -6,6 +7,8 @@ export function AdminPanel({ usuario }) {
       <h2>Panel de Administrador</h2>
       <p>Bienvenido, <strong>{usuario.nombre}</strong> ({usuario.correo}).</p>
       <UserManagement currentUserId={usuario.id} />
+      <hr />
+      <ReportsPanel />
     </section>
   );
 }

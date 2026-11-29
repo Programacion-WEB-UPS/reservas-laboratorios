@@ -122,3 +122,17 @@ export async function setUserActiveStatus(token, id, activo) {
 
   return data;
 }
+
+export async function getReports(token, desde, hasta) {
+  const params = new URLSearchParams({ desde, hasta });
+  const response = await fetch(`/api/reportes?${params.toString()}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data.error || 'No se pudieron cargar los reportes.');
+  }
+
+  return data;
+}
