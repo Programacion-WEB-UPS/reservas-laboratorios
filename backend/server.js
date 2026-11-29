@@ -14,6 +14,8 @@ import { calendarioRoutes } from './routes/calendarioRoutes.js';
 
 import { reservaRoutes } from './routes/reservaRoutes.js';
 
+import { finalizarReservasVencidas } from './repositories/reservaRepository.js';
+
 const app = express();
 app.use(cors({ origin: ['http://localhost:5173', 'http://127.0.0.1:5173'] }));
 app.use(express.json());
@@ -26,4 +28,15 @@ app.use('/api/equipos', equipoRoutes);
 app.use('/api/reservas', reservaRoutes);
 app.use('/api/usuarios', userRoutes);
 app.use('/api/reportes', reportRoutes);
+function actualizarReservas() {
+  try {
+    finalizarReservasVencidas();
+  } catch (error) {
+    console.error('No se pudieron actualizar las reservas:', error.message);
+  }
+}
+
+actualizarReservas();
+setInterval(actualizarReservas, 30_000).unref();
+
 app.listen(3001, '127.0.0.1', () => console.log('API local en http://127.0.0.1:3001'));

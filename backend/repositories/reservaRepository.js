@@ -22,3 +22,23 @@ export function insertarReserva({ usuario, laboratorio, equipo, tipo, fecha, ini
     .run(usuario, laboratorio, equipo, tipo, fecha, inicio, fin, asignatura, motivo, estado);
   return db.prepare('SELECT * FROM reservas WHERE id = ?').get(lastInsertRowid);
 }
+
+export function listarReservasPropias(usuario) {
+  return db.prepare(`SELECT * FROM reservas WHERE usuario_id = ?
+    ORDER BY fecha DESC, hora_inicio DESC, id DESC`).all(usuario);
+}
+
+export function buscarReservaPropia(id, usuario) {
+  return db.prepare('SELECT * FROM reservas WHERE id = ? AND usuario_id = ?').get(id, usuario);
+}
+
+export function cancelarReservaPropia(id, usuario, ahora) {
+  return db.prepare(`UPDATE reservas SET estado = 'Cancelada'
+    WHERE id = ? AND usuario_id = ? AND estado IN ('Pendiente', 'Aprobada')
+    AND (fecha || ' ' || hora_inicio) > ?`).run(id, usuario, ahora).changes > 0;
+}
+
+export function finalizarReservasVencidas() {
+  db.prepare(`UPDATE reservas SET estado = 'Finalizada'
+    WHERE estado = 'Aprobada' AND (fecha || ' ' || hora_fin) <= ?`).run(horaEcuador());
+}
