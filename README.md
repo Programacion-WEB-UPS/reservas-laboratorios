@@ -138,3 +138,9 @@ Una fila de `horarios_bloqueos` usa `dia_semana` para un horario recurrente o `f
 | Estudiante | estudiante@ups.edu.ec | estudiante123 |
 
 Envía `POST /api/auth/login` con un objeto JSON con los campos `correo` y `password`. Usa el token de respuesta en la cabecera `Authorization: Bearer <token>` al consultar `GET /api/auth/me`. Las sesiones duran ocho horas y se descartan al reiniciar el servidor. Para proteger las nuevas rutas usa primero `requireSession` y después `requireRole('Administrador')` u otro rol admitido.
+
+### API de reservas
+
+Usa la sesión de un docente o estudiante. Envía `POST /api/reservas` con `laboratorio_id`, `fecha` (AAAA-MM-DD), `hora_inicio` y `hora_fin` (HH:MM de Ecuador continental). Un docente envía también `asignatura` y `motivo` para solicitar el laboratorio completo. Un estudiante envía `equipo_id` para reservar un equipo operativo.
+
+`GET /api/reservas` devuelve el historial del usuario autenticado. `PATCH /api/reservas/:id/cancelar` cancela una reserva propia pendiente o aprobada antes de su inicio. Express finaliza las reservas aprobadas que ya terminaron al arrancar y vuelve a comprobar cada 30 segundos.
