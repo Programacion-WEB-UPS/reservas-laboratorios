@@ -1,3 +1,4 @@
+import EquipoManagement from './EquipoManagement.jsx';
 import { useState } from 'react';
 import UserManagement from './UserManagement.jsx';
 import ReportsPanel from './ReportsPanel.jsx';
@@ -33,12 +34,16 @@ export function AdminPanel({ usuario }) {
         >
           Reportes
         </button>
+        <button type="button" onClick={() => setSeccion('equipos')} disabled={seccion === 'equipos'}>
+          Equipos
+        </button>
       </nav>
 
       <hr />
 
       {seccion === 'usuarios' && <UserManagement currentUserId={usuario.id} />}
       {seccion === 'laboratorios' && <LaboratorioManagement />}
+      {seccion === 'equipos' && <EquipoManagement />}
       {seccion === 'reportes' && <ReportsPanel />}
     </section>
   );
