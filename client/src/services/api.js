@@ -136,3 +136,64 @@ export async function getReports(token, desde, hasta) {
 
   return data;
 }
+
+export async function getLaboratorios(token) {
+  const response = await fetch('/api/laboratorios', {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data.error || 'No se pudo cargar la lista de laboratorios.');
+  }
+
+  return data;
+}
+
+export async function createLaboratorio(token, labData) {
+  const response = await fetch('/api/laboratorios', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(labData),
+  });
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data.error || 'No se pudo crear el laboratorio.');
+  }
+
+  return data;
+}
+
+export async function updateLaboratorio(token, id, labData) {
+  const response = await fetch(`/api/laboratorios/${id}`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(labData),
+  });
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data.error || 'No se pudo actualizar el laboratorio.');
+  }
+
+  return data;
+}
+
+export async function deleteLaboratorio(token, id) {
+  const response = await fetch(`/api/laboratorios/${id}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new Error(data.error || 'No se pudo eliminar el laboratorio.');
+  }
+}
