@@ -1,0 +1,89 @@
+import { runTransaction } from '../db/database.js';
+import { findLaboratorioById } from '../repositories/laboratorioRepository.js';
+import { listarHorarios } from '../repositories/horarioRepository.js';
+import { consultarCruces, consultarEquipo, horaEcuador, insertarReserva } from '../repositories/reservaRepository.js';
+
+const formatoHora = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+export function prepararReserva(datos, usuario) {
+  const { laboratorio_id, equipo_id, fecha, hora_inicio, hora_fin, asignatura, motivo } = datos;
+  const dia = new Date(fecha + 'T00:00:00Z');
+  if (typeof fecha !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(fecha)
+    || Number.isNaN(dia.getTime()) || dia.toISOString().slice(0, 10) !== fecha
+    || typeof hora_inicio !== 'string' || typeof hora_fin !== 'string'
+    || !formatoHora.test(hora_inicio) || !formatoHora.test(hora_fin) || hora_inicio >= hora_fin) {
+    return { error: 'Ingresa una fecha y un rango de horas válidos.' };
+  }
+  if (!Number.isSafeInteger(laboratorio_id) || laboratorio_id < 1) {
+    return { error: 'Selecciona un laboratorio válido.' };
+  }
+  const docente = usuario.rol === 'Docente';
+  if (docente && (typeof asignatura !== 'string' || !asignatura.trim() || typeof motivo !== 'string' || !motivo.trim())) {
+    return { error: 'Ingresa la asignatura y el motivo de la solicitud.' };
+  }
+  if (!docente && (!Number.isSafeInteger(equipo_id) || equipo_id < 1)) {
+    return { error: 'Selecciona un equipo válido.' };
+  }
+
+  return { reserva: {
+    usuario: usuario.id, laboratorio: laboratorio_id, equipo: docente ? null : equipo_id,
+    tipo: docente ? 'laboratorio_completo' : 'equipo', estado: docente ? 'Pendiente' : 'Aprobada',
+    fecha, inicio: hora_inicio, fin: hora_fin, dia: dia.getUTCDay() || 7,
+    asignatura: docente ? asignatura.trim() : null, motivo: docente ? motivo.trim() : null,
+  } };
+}
+
+function dentroDelHorario(horarios, inicio, fin) {
+  let cubiertoHasta = inicio;
+  const atencion = horarios.filter(h => h.tipo === 'franja_atencion')
+    .sort((a, b) => a.hora_inicio.localeCompare(b.hora_inicio));
+  for (const franja of atencion) {
+    if (franja.hora_inicio > cubiertoHasta) break;
+    if (franja.hora_fin > cubiertoHasta) cubiertoHasta = franja.hora_fin;
+    if (cubiertoHasta >= fin) return true;
+  }
+  return false;
+}
+
+function hayCupo(reservas, inicio, capacidad) {
+  // El cupo solo puede bajar al inicio de una reserva ya aprobada.
+  const horas = [inicio, ...reservas.map(r => r.hora_inicio).filter(hora => hora > inicio)];
+  return horas.every(hora => reservas.filter(r => r.hora_inicio <= hora && r.hora_fin > hora).length < capacidad);
+}
+
+function comprobarDisponibilidad(r) {
+  if (r.fecha + ' ' + r.inicio <= horaEcuador()) return 'Selecciona una franja que todavía no haya empezado.';
+  const lab = findLaboratorioById(r.laboratorio);
+  if (!lab || lab.estado !== 'disponible') return 'El laboratorio no está disponible.';
+
+  const horarios = listarHorarios(r.laboratorio)
+    .filter(h => h.dia_semana === r.dia || h.fecha_especifica === r.fecha);
+  if (!dentroDelHorario(horarios, r.inicio, r.fin)) return 'La reserva debe estar dentro del horario de atención.';
+  if (horarios.some(h => h.tipo === 'bloqueo' && h.hora_inicio < r.fin && h.hora_fin > r.inicio)) {
+    return 'La franja tiene un bloqueo.';
+  }
+
+  const cruces = consultarCruces(r);
+  if (cruces.some(c => c.usuario_id === r.usuario)) return 'Ya tienes una reserva o solicitud en ese horario.';
+  const aprobadas = cruces.filter(c => c.estado === 'Aprobada' && c.laboratorio_id === r.laboratorio);
+  if (aprobadas.some(c => c.tipo_reserva === 'laboratorio_completo')) return 'El laboratorio completo ya está reservado.';
+
+  if (r.tipo === 'equipo') {
+    const equipo = consultarEquipo(r.equipo, r.laboratorio);
+    if (!equipo || equipo.estado !== 'operativo') return 'El equipo no pertenece al laboratorio o no está operativo.';
+    if (aprobadas.some(c => c.equipo_id === r.equipo)) return 'El equipo ya está reservado en esa franja.';
+    if (!hayCupo(aprobadas, r.inicio, lab.capacidad)) return 'No quedan cupos en esa franja.';
+  }
+
+  return null;
+}
+
+export function guardarSolicitud(reserva) {
+  let resultado;
+  // SQLite toma el bloqueo de escritura antes de revisar el último cupo.
+  runTransaction(() => {
+    const error = comprobarDisponibilidad(reserva);
+    resultado = error ? { error } : { reserva: insertarReserva(reserva) };
+  });
+  return resultado;
+}
