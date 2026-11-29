@@ -4,6 +4,7 @@ import { authRoutes } from './routes/authRoutes.js';
 import { healthRoutes } from './routes/healthRoutes.js';
 import { laboratorioRoutes } from './routes/laboratorioRoutes.js';
 import { userRoutes } from './routes/userRoutes.js';
+import { reportRoutes } from './routes/reportRoutes.js';
 
 const app = express();
 app.use(cors({ origin: ['http://localhost:5173', 'http://127.0.0.1:5173'] }));
@@ -12,4 +13,5 @@ app.use('/api/auth', authRoutes);
 app.use('/api/health', healthRoutes);
 app.use('/api/laboratorios', laboratorioRoutes);
 app.use('/api/usuarios', userRoutes);
+app.use('/api/reportes', reportRoutes);
 app.listen(3001, '127.0.0.1', () => console.log('API local en http://127.0.0.1:3001'));
