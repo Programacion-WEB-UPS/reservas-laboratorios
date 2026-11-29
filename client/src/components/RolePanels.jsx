@@ -1,3 +1,5 @@
+import CalendarioPanel from './CalendarioPanel.jsx';
+import HorariosPanel from './HorariosPanel.jsx';
 import EquipoManagement from './EquipoManagement.jsx';
 import { useState } from 'react';
 import UserManagement from './UserManagement.jsx';
@@ -37,6 +39,12 @@ export function AdminPanel({ usuario }) {
         <button type="button" onClick={() => setSeccion('equipos')} disabled={seccion === 'equipos'}>
           Equipos
         </button>
+        <button type="button" onClick={() => setSeccion('horarios')} disabled={seccion === 'horarios'}>
+          Horarios
+        </button>
+        <button type="button" onClick={() => setSeccion('calendario')} disabled={seccion === 'calendario'}>
+          Calendario
+        </button>
       </nav>
 
       <hr />
@@ -44,6 +52,8 @@ export function AdminPanel({ usuario }) {
       {seccion === 'usuarios' && <UserManagement currentUserId={usuario.id} />}
       {seccion === 'laboratorios' && <LaboratorioManagement />}
       {seccion === 'equipos' && <EquipoManagement />}
+      {seccion === 'horarios' && <HorariosPanel />}
+      {seccion === 'calendario' && <CalendarioPanel />}
       {seccion === 'reportes' && <ReportsPanel />}
     </section>
   );
@@ -58,6 +68,7 @@ export function DocentePanel({ usuario }) {
         <li>Solicitar reservas de laboratorios y equipos</li>
         <li>Revisar estado de solicitudes y notificaciones</li>
       </ul>
+      <CalendarioPanel />
     </section>
   );
 }
@@ -71,6 +82,7 @@ export function EstudiantePanel({ usuario }) {
         <li>Consultar horarios y disponibilidad de laboratorios</li>
         <li>Revisar avisos y estado de reservas</li>
       </ul>
+      <CalendarioPanel />
     </section>
   );
 }
