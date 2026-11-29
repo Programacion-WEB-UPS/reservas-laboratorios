@@ -10,12 +10,15 @@ import { equipoRoutes } from './routes/equipoRoutes.js';
 
 import { horarioRoutes } from './routes/horarioRoutes.js';
 
+import { calendarioRoutes } from './routes/calendarioRoutes.js';
+
 const app = express();
 app.use(cors({ origin: ['http://localhost:5173', 'http://127.0.0.1:5173'] }));
 app.use(express.json());
 app.use('/api/auth', authRoutes);
 app.use('/api/health', healthRoutes);
 app.use('/api/laboratorios/:laboratorioId/horarios', horarioRoutes);
+app.use('/api/laboratorios/:laboratorioId/calendario', calendarioRoutes);
 app.use('/api/laboratorios', laboratorioRoutes);
 app.use('/api/equipos', equipoRoutes);
 app.use('/api/usuarios', userRoutes);

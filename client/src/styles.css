@@ -23,3 +23,24 @@ h1 {
   padding: 0.5rem 1rem;
   background: #e4eeec;
 }
+
+.calendario-semana {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+  gap: 0.75rem;
+}
+
+.calendario-dia {
+  background: white;
+  border: 1px solid #bccaca;
+  border-radius: 0.4rem;
+  padding: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.calendario-dia h4 { margin-top: 0; }
+.calendario-dia ul { list-style: none; padding: 0; }
+.calendario-dia li { margin-bottom: 0.4rem; padding: 0.4rem; }
+.calendario-dia .libre { background: #e4f2e6; }
+.calendario-dia .reservada { background: #ffedce; }
+.calendario-dia .bloqueada { background: #f7e1e1; }

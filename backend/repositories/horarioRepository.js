@@ -20,3 +20,9 @@ export function guardarHorario(id, lab, horario) {
 export function eliminarHorario(id, lab) {
   return db.prepare('DELETE FROM horarios_bloqueos WHERE id = ? AND laboratorio_id = ?').run(id, lab).changes > 0;
 }
+
+export function consultarReservasSemana(lab, desde, hasta) {
+  return db.prepare(`SELECT fecha, hora_inicio, hora_fin, tipo_reserva
+    FROM reservas WHERE laboratorio_id = ? AND fecha BETWEEN ? AND ?
+    AND estado IN ('Aprobada', 'Finalizada')`).all(lab, desde, hasta);
+}
