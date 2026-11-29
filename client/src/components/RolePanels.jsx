@@ -1,12 +1,11 @@
+import UserManagement from './UserManagement.jsx';
+
 export function AdminPanel({ usuario }) {
   return (
     <section>
       <h2>Panel de Administrador</h2>
-      <p>Bienvenido, <strong>{usuario.nombre}</strong>.</p>
-      <ul>
-        <li>Gestión de usuarios (próximo issue #6)</li>
-        <li>Reportes de ocupación e incidencias (próximo issue #7)</li>
-      </ul>
+      <p>Bienvenido, <strong>{usuario.nombre}</strong> ({usuario.correo}).</p>
+      <UserManagement currentUserId={usuario.id} />
     </section>
   );
 }
