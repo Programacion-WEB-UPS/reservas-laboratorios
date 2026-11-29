@@ -14,8 +14,12 @@ const ESTADOS_VALIDOS = ['disponible', 'en_mantenimiento'];
 
 function validarLaboratorio(body) {
   const { nombre, ubicacion, capacidad, estado = 'disponible' } = body || {};
-  if (!nombre || !nombre.trim()) return 'El nombre es obligatorio.';
-  if (!ubicacion || !ubicacion.trim()) return 'La ubicación es obligatoria.';
+  if (typeof nombre !== "string" || !nombre.trim()) return 'El nombre es obligatorio.';
+  if (typeof ubicacion !== "string" || !ubicacion.trim()) return 'La ubicación es obligatoria.';
+  if (typeof capacidad !== 'number' && typeof capacidad !== 'string') return 'Ingresa una capacidad numérica.';
+  for (const campo of ['software_instalado', 'foto_url']) {
+    if (body[campo] != null && typeof body[campo] !== 'string') return campo + ' debe ser texto.';
+  }
   const cap = Number(capacidad);
   if (!Number.isInteger(cap) || cap <= 0) return 'La capacidad debe ser un número entero mayor a 0.';
   if (!ESTADOS_VALIDOS.includes(estado)) return 'El estado debe ser "disponible" o "en_mantenimiento".';
