@@ -64,33 +64,120 @@ export default function ReservasPanel({ docente }) {
   const opciones = equipos.filter(equipo => String(equipo.laboratorio_id) === laboratorio);
 
   return (
-    <section>
-      <h3>{docente ? 'Solicitar un laboratorio' : 'Reservar un equipo'}</h3>
+    <section className="panel-section">
+      <div className="section-heading">
+        <h3>{docente ? 'Solicitar un laboratorio' : 'Reservar un equipo'}</h3>
+        <p>
+          {docente
+            ? 'Completa los datos de tu clase o práctica para enviar la solicitud a Administración.'
+            : 'Selecciona un laboratorio disponible y un equipo operativo dentro del horario de atención.'}
+        </p>
+      </div>
+
       {error && <p role="alert">{error}</p>}
       {mensaje && <p role="status">{mensaje}</p>}
-      <form onSubmit={guardar}>
-        <fieldset disabled={ocupado}>
+
+      <form className="reserva-form" onSubmit={guardar}>
+        <fieldset className="form-fieldset" disabled={ocupado}>
           <legend>Datos de la reserva</legend>
-          <p><label>Laboratorio <select required value={laboratorio} onChange={e => setLaboratorio(e.target.value)}>
-            <option value="">Selecciona un laboratorio</option>
-            {laboratorios.map(lab => <option key={lab.id} value={lab.id}>{lab.nombre}</option>)}
-          </select></label></p>
-          {!docente && <p><label>Equipo <select key={laboratorio} name="equipo_id" required disabled={!opciones.length}>
-            <option value="">Selecciona un equipo</option>
-            {opciones.map(equipo => <option key={equipo.id} value={equipo.id}>{equipo.codigo} · {equipo.tipo}</option>)}
-          </select></label></p>}
-          <p><label>Fecha <input type="date" name="fecha" required /></label></p>
-          <p><label>Desde <input type="time" name="hora_inicio" required /></label></p>
-          <p><label>Hasta <input type="time" name="hora_fin" required /></label></p>
-          <p>Horario de Ecuador continental.</p>
-          {docente && <>
-            <p><label>Asignatura <input name="asignatura" required /></label></p>
-            <p><label>Motivo <textarea name="motivo" required /></label></p>
-          </>}
-          {!docente && laboratorio && !opciones.length && <p>Este laboratorio no tiene equipos operativos.</p>}
-          <button disabled={!laboratorio || (!docente && !opciones.length)}>{docente ? 'Enviar solicitud' : 'Reservar equipo'}</button>
+
+          <div className="form-grid">
+            <div className="field">
+              <label htmlFor="reserva-lab">Laboratorio</label>
+              <select
+                id="reserva-lab"
+                required
+                value={laboratorio}
+                onChange={e => setLaboratorio(e.target.value)}
+              >
+                <option value="">Selecciona un laboratorio</option>
+                {laboratorios.map(lab => (
+                  <option key={lab.id} value={lab.id}>{lab.nombre}</option>
+                ))}
+              </select>
+            </div>
+
+            {!docente && (
+              <div className="field">
+                <label htmlFor="reserva-equipo">Equipo</label>
+                <select
+                  key={laboratorio}
+                  id="reserva-equipo"
+                  name="equipo_id"
+                  required
+                  disabled={!opciones.length}
+                >
+                  <option value="">Selecciona un equipo</option>
+                  {opciones.map(equipo => (
+                    <option key={equipo.id} value={equipo.id}>
+                      {equipo.codigo} · {equipo.tipo}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+          </div>
+
+          <div className="form-grid form-grid-time">
+            <div className="field">
+              <label htmlFor="reserva-fecha">Fecha</label>
+              <input id="reserva-fecha" type="date" name="fecha" required />
+            </div>
+
+            <div className="field">
+              <label htmlFor="reserva-inicio">Desde</label>
+              <input id="reserva-inicio" type="time" name="hora_inicio" required />
+            </div>
+
+            <div className="field">
+              <label htmlFor="reserva-fin">Hasta</label>
+              <input id="reserva-fin" type="time" name="hora_fin" required />
+            </div>
+          </div>
+
+          <p className="field-hint">Horario de Ecuador continental.</p>
+
+          {docente && (
+            <div className="form-stack">
+              <div className="field">
+                <label htmlFor="reserva-asignatura">Asignatura</label>
+                <input
+                  id="reserva-asignatura"
+                  name="asignatura"
+                  placeholder="Ej. Programación Web"
+                  required
+                />
+              </div>
+
+              <div className="field">
+                <label htmlFor="reserva-motivo">Motivo</label>
+                <textarea
+                  id="reserva-motivo"
+                  name="motivo"
+                  placeholder="Describe brevemente la práctica o actividad"
+                  required
+                />
+              </div>
+            </div>
+          )}
+
+          {!docente && laboratorio && !opciones.length && (
+            <p className="empty-state">Este laboratorio no tiene equipos operativos.</p>
+          )}
+
+          <div className="form-actions">
+            <button
+              type="submit"
+              className="btn-primary"
+              disabled={!laboratorio || (!docente && !opciones.length)}
+            >
+              {docente ? 'Enviar solicitud' : 'Reservar equipo'}
+            </button>
+          </div>
         </fieldset>
       </form>
+
+      <hr />
 
       <h3>Mis reservas</h3>
       {!ocupado && !error && !reservas.length && <p>Todavía no tienes reservas.</p>}
