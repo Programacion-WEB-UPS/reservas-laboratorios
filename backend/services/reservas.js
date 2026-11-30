@@ -1,7 +1,9 @@
 import { runTransaction } from '../db/database.js';
 import { findLaboratorioById } from '../repositories/laboratorioRepository.js';
 import { listarHorarios } from '../repositories/horarioRepository.js';
-import { consultarCruces, consultarEquipo, horaEcuador, insertarReserva } from '../repositories/reservaRepository.js';
+import { consultarCruces, consultarEquipo, horaEcuador, insertarReserva, buscarSolicitud, guardarDecision } from '../repositories/reservaRepository.js';
+
+import { avisarDecision, avisarNuevaSolicitud } from '../repositories/notificacionReservaRepository.js';
 
 const formatoHora = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -68,6 +70,10 @@ function comprobarDisponibilidad(r) {
   const aprobadas = cruces.filter(c => c.estado === 'Aprobada' && c.laboratorio_id === r.laboratorio);
   if (aprobadas.some(c => c.tipo_reserva === 'laboratorio_completo')) return 'El laboratorio completo ya está reservado.';
 
+  if (r.estado === 'Aprobada' && r.tipo === 'laboratorio_completo' && aprobadas.length) {
+    return 'Ya hay equipos reservados en esa franja. Solicita otra franja o rechaza con un mensaje.';
+  }
+
   if (r.tipo === 'equipo') {
     const equipo = consultarEquipo(r.equipo, r.laboratorio);
     if (!equipo || equipo.estado !== 'operativo') return 'El equipo no pertenece al laboratorio o no está operativo.';
@@ -83,7 +89,44 @@ export function guardarSolicitud(reserva) {
   // SQLite toma el bloqueo de escritura antes de revisar el último cupo.
   runTransaction(() => {
     const error = comprobarDisponibilidad(reserva);
-    resultado = error ? { error } : { reserva: insertarReserva(reserva) };
+    if (error) {
+      resultado = { error };
+      return;
+    }
+    const creada = insertarReserva(reserva);
+    if (creada.estado === 'Pendiente') avisarNuevaSolicitud(creada);
+    resultado = { reserva: creada };
+  });
+  return resultado;
+}
+
+export function decidirSolicitud(id, estado, mensaje) {
+  let resultado;
+  runTransaction(() => {
+    const solicitud = buscarSolicitud(id);
+    if (!solicitud) {
+      resultado = { status: 404, error: 'Solicitud no encontrada.' };
+      return;
+    }
+    if (solicitud.estado !== 'Pendiente') {
+      resultado = { status: 409, error: 'La solicitud ya no está pendiente.' };
+      return;
+    }
+    if (estado === 'Aprobada') {
+      const error = comprobarDisponibilidad({
+        id, usuario: solicitud.usuario_id, laboratorio: solicitud.laboratorio_id,
+        fecha: solicitud.fecha, inicio: solicitud.hora_inicio, fin: solicitud.hora_fin,
+        dia: new Date(solicitud.fecha + 'T00:00:00Z').getUTCDay() || 7,
+        tipo: solicitud.tipo_reserva, estado,
+      });
+      if (error) {
+        resultado = { status: 409, error };
+        return;
+      }
+    }
+    const reserva = guardarDecision(id, estado, mensaje);
+    avisarDecision(reserva);
+    resultado = { reserva };
   });
   return resultado;
 }

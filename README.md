@@ -144,3 +144,5 @@ Envía `POST /api/auth/login` con un objeto JSON con los campos `correo` y `pass
 Usa la sesión de un docente o estudiante. Envía `POST /api/reservas` con `laboratorio_id`, `fecha` (AAAA-MM-DD), `hora_inicio` y `hora_fin` (HH:MM de Ecuador continental). Un docente envía también `asignatura` y `motivo` para solicitar el laboratorio completo. Un estudiante envía `equipo_id` para reservar un equipo operativo.
 
 `GET /api/reservas` devuelve el historial del usuario autenticado. `PATCH /api/reservas/:id/cancelar` cancela una reserva propia pendiente o aprobada antes de su inicio. Express finaliza las reservas aprobadas que ya terminaron al arrancar y vuelve a comprobar cada 30 segundos.
+
+En **Administrador → Solicitudes**, se pueden aprobar o rechazar las solicitudes pendientes con un mensaje. La aprobación vuelve a comprobar la disponibilidad y se rechaza si se cruza con alguna reserva ya confirmada. La decisión y el aviso se guardan juntos. El docente ve el mensaje en **Mis reservas**. La bandeja de avisos del issue #17 puede leer las filas que estas rutas ya guardan en `notificaciones`.
