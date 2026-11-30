@@ -1,4 +1,5 @@
 import { db, runTransaction } from '../db/database.js';
+import { avisarCambioIncidencia } from './notificacionRepository.js';
 
 export function listarEquiposParaReporte() {
   return db
@@ -80,6 +81,9 @@ export function actualizarIncidenciaYEquipo(id, { estado, estado_equipo }) {
   const actual = obtenerIncidenciaPorId(id);
   if (!actual) return null;
 
+  const cambioIncidencia = Boolean(estado && estado !== actual.estado);
+  const cambioEquipo = Boolean(estado_equipo && estado_equipo !== actual.equipo_estado);
+
   runTransaction(() => {
     if (estado) {
       db.prepare(
@@ -92,6 +96,16 @@ export function actualizarIncidenciaYEquipo(id, { estado, estado_equipo }) {
         estado_equipo,
         actual.equipo_id
       );
+    }
+
+    if (cambioIncidencia || cambioEquipo) {
+      avisarCambioIncidencia({
+        usuarioId: actual.usuario_id,
+        incidenciaId: actual.id,
+        equipoCodigo: actual.equipo_codigo,
+        estadoIncidencia: cambioIncidencia ? estado : null,
+        estadoEquipo: cambioEquipo ? estado_equipo : null,
+      });
     }
   });
 

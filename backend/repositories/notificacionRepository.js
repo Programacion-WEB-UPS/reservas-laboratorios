@@ -28,3 +28,23 @@ export function marcarNotificacionLeida(id, usuarioId) {
     )
     .get(id, usuarioId);
 }
+
+export function avisarCambioIncidencia({
+  usuarioId,
+  incidenciaId,
+  equipoCodigo,
+  estadoIncidencia,
+  estadoEquipo,
+}) {
+  const detalles = [];
+  if (estadoIncidencia) detalles.push(`estado de incidencia: ${estadoIncidencia}`);
+  if (estadoEquipo) detalles.push(`estado del equipo: ${estadoEquipo}`);
+
+  const titulo = `Incidencia #${incidenciaId} (${equipoCodigo}) actualizada`;
+  const mensaje = `Se actualizó tu reporte: ${detalles.join(' y ')}.`;
+
+  db.prepare(
+    `INSERT INTO notificaciones (usuario_id, tipo, titulo, mensaje)
+     VALUES (?, 'incidencia_actualizada', ?, ?)`
+  ).run(usuarioId, titulo, mensaje);
+}
