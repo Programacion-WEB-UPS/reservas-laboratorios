@@ -11,6 +11,8 @@ import IncidenciaManagement from './IncidenciaManagement.jsx';
 import ReservasPanel from './ReservasPanel.jsx';
 import SolicitudesPanel from './SolicitudesPanel.jsx';
 
+import NotificacionesPanel from './NotificacionesPanel.jsx';
+
 export function AdminPanel({ usuario }) {
   const [seccion, setSeccion] = useState('usuarios');
 
@@ -56,6 +58,9 @@ export function AdminPanel({ usuario }) {
         <button type="button" onClick={() => setSeccion('solicitudes')} disabled={seccion === 'solicitudes'}>
           Solicitudes
         </button>
+        <button type="button" onClick={() => setSeccion('notificaciones')} disabled={seccion === 'notificaciones'}>
+          Notificaciones
+        </button>
       </nav>
 
       <hr />
@@ -68,6 +73,7 @@ export function AdminPanel({ usuario }) {
       {seccion === 'calendario' && <CalendarioPanel />}
       {seccion === 'reportes' && <ReportsPanel />}
       {seccion === 'incidencias' && <IncidenciaManagement />}
+      {seccion === 'notificaciones' && <NotificacionesPanel />}
     </section>
   );
 }
@@ -81,6 +87,7 @@ export function DocentePanel({ usuario }) {
       <CalendarioPanel />
       <hr />
       <IncidenciaReportForm />
+      <NotificacionesPanel />
     </section>
   );
 }
@@ -94,6 +101,7 @@ export function EstudiantePanel({ usuario }) {
       <CalendarioPanel />
       <hr />
       <IncidenciaReportForm />
+      <NotificacionesPanel />
     </section>
   );
 }
