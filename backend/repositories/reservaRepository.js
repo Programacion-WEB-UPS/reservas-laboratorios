@@ -50,3 +50,21 @@ export function listarEquiposReservables() {
     JOIN laboratorios l ON e.laboratorio_id = l.id
     WHERE e.estado = 'operativo' AND l.estado = 'disponible' ORDER BY e.codigo`).all();
 }
+
+export function listarSolicitudesPendientes() {
+  return db.prepare(`SELECT r.*, l.nombre AS laboratorio_nombre, u.nombre AS docente_nombre
+    FROM reservas r JOIN laboratorios l ON l.id = r.laboratorio_id
+    JOIN usuarios u ON u.id = r.usuario_id
+    WHERE r.estado = 'Pendiente' AND r.tipo_reserva = 'laboratorio_completo'
+    ORDER BY r.fecha, r.hora_inicio, r.id`).all();
+}
+
+export function buscarSolicitud(id) {
+  return db.prepare("SELECT * FROM reservas WHERE id = ? AND tipo_reserva = 'laboratorio_completo'").get(id);
+}
+
+export function guardarDecision(id, estado, mensaje) {
+  db.prepare("UPDATE reservas SET estado = ?, mensaje_admin = ? WHERE id = ? AND estado = 'Pendiente'")
+    .run(estado, mensaje, id);
+  return buscarSolicitud(id);
+}

@@ -9,6 +9,7 @@ import IncidenciaReportForm from './IncidenciaReportForm.jsx';
 import IncidenciaManagement from './IncidenciaManagement.jsx';
 
 import ReservasPanel from './ReservasPanel.jsx';
+import SolicitudesPanel from './SolicitudesPanel.jsx';
 
 export function AdminPanel({ usuario }) {
   const [seccion, setSeccion] = useState('usuarios');
@@ -52,10 +53,14 @@ export function AdminPanel({ usuario }) {
         <button type="button" onClick={() => setSeccion('incidencias')} disabled={seccion === 'incidencias'}>
           Incidencias
         </button>
+        <button type="button" onClick={() => setSeccion('solicitudes')} disabled={seccion === 'solicitudes'}>
+          Solicitudes
+        </button>
       </nav>
 
       <hr />
 
+      {seccion === 'solicitudes' && <SolicitudesPanel />}
       {seccion === 'usuarios' && <UserManagement currentUserId={usuario.id} />}
       {seccion === 'laboratorios' && <LaboratorioManagement />}
       {seccion === 'equipos' && <EquipoManagement />}

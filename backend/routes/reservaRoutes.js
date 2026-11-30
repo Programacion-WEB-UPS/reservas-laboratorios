@@ -1,13 +1,31 @@
 import { Router } from 'express';
 import { requireSession, requireRole } from '../middleware/authMiddleware.js';
-import { guardarSolicitud, prepararReserva } from '../services/reservas.js';
+import { decidirSolicitud, guardarSolicitud, prepararReserva } from '../services/reservas.js';
 
 import {
-  buscarReservaPropia, cancelarReservaPropia, finalizarReservasVencidas, horaEcuador, listarReservasPropias, listarEquiposReservables,
+  buscarReservaPropia, cancelarReservaPropia, finalizarReservasVencidas, horaEcuador, listarReservasPropias, listarEquiposReservables, listarSolicitudesPendientes,
 } from '../repositories/reservaRepository.js';
 
 export const reservaRoutes = Router();
-reservaRoutes.use(requireSession, requireRole('Docente', 'Estudiante'));
+reservaRoutes.use(requireSession);
+
+reservaRoutes.get('/pendientes', requireRole('Administrador'), (_req, res) => {
+  res.json(listarSolicitudesPendientes());
+});
+
+reservaRoutes.patch('/:id/decision', requireRole('Administrador'), (req, res) => {
+  const id = Number(req.params.id);
+  const { estado, mensaje } = req.body || {};
+  if (!Number.isSafeInteger(id) || id < 1
+    || !['Aprobada', 'Rechazada'].includes(estado) || typeof mensaje !== 'string' || !mensaje.trim()) {
+    return res.status(400).json({ error: 'Selecciona una decisión y escribe un mensaje para el docente.' });
+  }
+  const resultado = decidirSolicitud(id, estado, mensaje.trim());
+  if (resultado.error) return res.status(resultado.status).json({ error: resultado.error });
+  res.json(resultado.reserva);
+});
+
+reservaRoutes.use(requireRole('Docente', 'Estudiante'));
 
 reservaRoutes.get('/equipos', requireRole('Estudiante'), (_req, res) => {
   res.json(listarEquiposReservables());
