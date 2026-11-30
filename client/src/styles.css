@@ -681,3 +681,109 @@ tr:last-child td {
 .panel-body {
   overflow-x: auto;
 }
+
+
+
+/* 6. Adaptación responsive para tablet y móvil (#39)*/
+@media (max-width: 900px) {
+  .login-layout {
+    grid-template-columns: 1fr;
+    min-height: auto;
+  }
+
+  .login-brand {
+    padding: var(--space-5);
+    border-right: 0;
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .login-brand-copy {
+    margin: var(--space-4) 0;
+  }
+
+  .login-panel {
+    padding: var(--space-5);
+  }
+
+  .app-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .app-sidebar {
+    gap: var(--space-3);
+    padding: var(--space-4);
+    border-right: 0;
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .sidebar-top {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+
+  .role-pill {
+    width: auto;
+  }
+
+  .role-nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .nav-item {
+    width: auto;
+    padding: 0.45rem 0.75rem;
+    font-size: 0.88rem;
+    border-color: var(--border-color);
+    background: var(--bg-surface);
+  }
+
+  .nav-item.is-active {
+    border-color: var(--role-accent);
+  }
+
+  .sidebar-footer {
+    margin-top: 0;
+    padding-top: var(--space-3);
+  }
+
+  .btn-logout {
+    width: auto;
+    border-color: var(--border-color);
+  }
+
+  .app-topbar {
+    flex-wrap: wrap;
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .app-content {
+    padding: var(--space-4);
+  }
+}
+
+@media (max-width: 600px) {
+  .auth-shell {
+    width: calc(100% - 1rem);
+    margin: var(--space-3) auto;
+  }
+
+  .login-brand,
+  .login-panel,
+  .card {
+    padding: var(--space-4);
+  }
+
+  .topbar-meta {
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+
+  .topbar-status {
+    font-size: 0.78rem;
+  }
+}
