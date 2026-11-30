@@ -2,6 +2,13 @@ import { useEffect, useState } from 'react';
 import { getLaboratorios } from '../services/api.js';
 import { consultarReservas } from '../services/reservas.js';
 
+const badgePorEstado = {
+  Aprobada: 'badge-success',
+  Pendiente: 'badge-warning',
+  Rechazada: 'badge-danger',
+  Cancelada: 'badge-neutral',
+};
+
 export default function ReservasPanel({ docente }) {
   const [laboratorios, setLaboratorios] = useState([]);
   const [equipos, setEquipos] = useState([]);
@@ -179,19 +186,75 @@ export default function ReservasPanel({ docente }) {
 
       <hr />
 
-      <h3>Mis reservas</h3>
-      {!ocupado && !error && !reservas.length && <p>Todavía no tienes reservas.</p>}
-      <ul>{reservas.map(reserva => {
-        const empieza = new Date(reserva.fecha + 'T' + reserva.hora_inicio + ':00-05:00');
-        const cancelable = ['Pendiente', 'Aprobada'].includes(reserva.estado) && empieza > new Date();
-        return <li key={reserva.id}>
-          <strong>{reserva.laboratorio_nombre}</strong>{reserva.equipo_codigo && ' · ' + reserva.equipo_codigo}
-          <p>{reserva.fecha} · {reserva.hora_inicio}–{reserva.hora_fin} · {reserva.estado}</p>
-          {reserva.asignatura && <p>Asignatura: {reserva.asignatura}</p>}
-          {reserva.mensaje_admin && <p>Respuesta de Administración: {reserva.mensaje_admin}</p>}
-          {cancelable && <button type="button" disabled={ocupado} onClick={() => cancelar(reserva.id)}>Cancelar reserva</button>}
-        </li>;
-      })}</ul>
+     <div className="section-heading">
+        <h3>Mis reservas</h3>
+        <p>Revisa el estado de tus solicitudes, horarios asignados y respuestas de Administración.</p>
+      </div>
+
+      {!ocupado && !error && !reservas.length && (
+        <p className="empty-state">Todavía no tienes reservas.</p>
+      )}
+
+      {reservas.length > 0 && (
+        <ul className="reservas-list">
+          {reservas.map(reserva => {
+            const empieza = new Date(reserva.fecha + 'T' + reserva.hora_inicio + ':00-05:00');
+            const cancelable = ['Pendiente', 'Aprobada'].includes(reserva.estado) && empieza > new Date();
+            const badgeClass = badgePorEstado[reserva.estado] || 'badge-neutral';
+
+            return (
+              <li key={reserva.id} className="reserva-card">
+                <div className="reserva-card-header">
+                  <div className="reserva-title">
+                    <strong>{reserva.laboratorio_nombre}</strong>
+                    {reserva.equipo_codigo && (
+                      <span className="reserva-equipo">Equipo {reserva.equipo_codigo}</span>
+                    )}
+                  </div>
+                  <span className={`badge ${badgeClass}`}>{reserva.estado}</span>
+                </div>
+
+                <dl className="reserva-meta">
+                  <div>
+                    <dt>Fecha</dt>
+                    <dd>{reserva.fecha}</dd>
+                  </div>
+                  <div>
+                    <dt>Horario</dt>
+                    <dd>{reserva.hora_inicio} – {reserva.hora_fin}</dd>
+                  </div>
+                  {reserva.asignatura && (
+                    <div>
+                      <dt>Asignatura</dt>
+                      <dd>{reserva.asignatura}</dd>
+                    </div>
+                  )}
+                </dl>
+
+                {reserva.mensaje_admin && (
+                  <div className="reserva-respuesta">
+                    <span className="reserva-respuesta-label">Respuesta de Administración</span>
+                    <p>{reserva.mensaje_admin}</p>
+                  </div>
+                )}
+
+                {cancelable && (
+                  <div className="reserva-actions">
+                    <button
+                      type="button"
+                      className="btn-danger"
+                      disabled={ocupado}
+                      onClick={() => cancelar(reserva.id)}
+                    >
+                      Cancelar reserva
+                    </button>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </section>
   );
 }
