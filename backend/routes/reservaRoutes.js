@@ -3,11 +3,15 @@ import { requireSession, requireRole } from '../middleware/authMiddleware.js';
 import { guardarSolicitud, prepararReserva } from '../services/reservas.js';
 
 import {
-  buscarReservaPropia, cancelarReservaPropia, finalizarReservasVencidas, horaEcuador, listarReservasPropias,
+  buscarReservaPropia, cancelarReservaPropia, finalizarReservasVencidas, horaEcuador, listarReservasPropias, listarEquiposReservables,
 } from '../repositories/reservaRepository.js';
 
 export const reservaRoutes = Router();
 reservaRoutes.use(requireSession, requireRole('Docente', 'Estudiante'));
+
+reservaRoutes.get('/equipos', requireRole('Estudiante'), (_req, res) => {
+  res.json(listarEquiposReservables());
+});
 
 reservaRoutes.post('/', (req, res) => {
   const datos = prepararReserva(req.body || {}, req.user);

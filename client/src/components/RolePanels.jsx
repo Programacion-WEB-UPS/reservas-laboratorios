@@ -8,6 +8,8 @@ import LaboratorioManagement from './LaboratorioManagement.jsx';
 import IncidenciaReportForm from './IncidenciaReportForm.jsx';
 import IncidenciaManagement from './IncidenciaManagement.jsx';
 
+import ReservasPanel from './ReservasPanel.jsx';
+
 export function AdminPanel({ usuario }) {
   const [seccion, setSeccion] = useState('usuarios');
 
@@ -70,10 +72,7 @@ export function DocentePanel({ usuario }) {
     <section>
       <h2>Panel de Docente</h2>
       <p>Bienvenido, <strong>{usuario.nombre}</strong>.</p>
-      <ul>
-        <li>Solicitar reservas de laboratorios y equipos</li>
-        <li>Revisar estado de solicitudes y notificaciones</li>
-      </ul>
+      <ReservasPanel docente />
       <CalendarioPanel />
       <hr />
       <IncidenciaReportForm />
@@ -86,10 +85,7 @@ export function EstudiantePanel({ usuario }) {
     <section>
       <h2>Panel de Estudiante</h2>
       <p>Bienvenido, <strong>{usuario.nombre}</strong>.</p>
-      <ul>
-        <li>Consultar horarios y disponibilidad de laboratorios</li>
-        <li>Revisar avisos y estado de reservas</li>
-      </ul>
+      <ReservasPanel docente={false} />
       <CalendarioPanel />
       <hr />
       <IncidenciaReportForm />

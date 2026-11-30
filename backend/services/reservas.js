@@ -51,7 +51,7 @@ function hayCupo(reservas, inicio, capacidad) {
   return horas.every(hora => reservas.filter(r => r.hora_inicio <= hora && r.hora_fin > hora).length < capacidad);
 }
 
-function comprobarDisponibilidad(r) {
+export function comprobarDisponibilidad(r) {
   if (r.fecha + ' ' + r.inicio <= horaEcuador()) return 'Selecciona una franja que todavía no haya empezado.';
   const lab = findLaboratorioById(r.laboratorio);
   if (!lab || lab.estado !== 'disponible') return 'El laboratorio no está disponible.';
