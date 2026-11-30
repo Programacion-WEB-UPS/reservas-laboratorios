@@ -102,40 +102,45 @@ export default function App() {
     window.location.hash = '';
   }
 
-  function renderPanel() {
-    const userPath = getRolePath(usuario.rol);
-    if (panelError || rutaActual !== userPath) {
-      return (
-        <section role="alert">
-          <h2>Acceso denegado</h2>
-          <p>{panelError || `Tu cuenta de ${usuario.rol} no tiene permiso para ver esta sección.`}</p>
-          <button type="button" onClick={() => { window.location.hash = `#/${userPath}`; }}>
-            Volver a mi panel
-          </button>
-        </section>
-      );
-    }
-
-    if (userPath === 'admin') return <AdminPanel usuario={usuario} />;
-    if (userPath === 'docente') return <DocentePanel usuario={usuario} />;
-    return <EstudiantePanel usuario={usuario} />;
+  if (!usuario) {
+    return (
+      <main className="auth-shell">
+        <p role="status" className="api-status-banner">{apiStatus}</p>
+        <LoginForm onLogin={handleLogin} error={loginError} loading={loading} />
+      </main>
+    );
   }
 
-  return (
-    <main>
-      <h1>LabReserva</h1>
-      <p role="status">{apiStatus}</p>
+  const userPath = getRolePath(usuario.rol);
 
-      {!usuario ? (
-        <LoginForm onLogin={handleLogin} error={loginError} loading={loading} />
-      ) : (
-        <>
-          {renderPanel()}
-          <button type="button" onClick={handleLogout}>
-            Cerrar sesión
-          </button>
-        </>
-      )}
-    </main>
-  );
+  if (panelError || rutaActual !== userPath) {
+    return (
+      <main className="auth-shell">
+        <section role="alert" className="card access-denied-card">
+          <h2>Acceso denegado</h2>
+          <p>{panelError || `Tu cuenta de ${usuario.rol} no tiene permiso para ver esta sección.`}</p>
+          <div className="actions-row">
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={() => { window.location.hash = `#/${userPath}`; }}
+            >
+              Volver a mi panel
+            </button>
+            <button type="button" className="btn-secondary" onClick={handleLogout}>
+              Cerrar sesión
+            </button>
+          </div>
+        </section>
+      </main>
+    );
+  }
+
+  if (userPath === 'admin') {
+    return <AdminPanel usuario={usuario} apiStatus={apiStatus} onLogout={handleLogout} />;
+  }
+  if (userPath === 'docente') {
+    return <DocentePanel usuario={usuario} apiStatus={apiStatus} onLogout={handleLogout} />;
+  }
+  return <EstudiantePanel usuario={usuario} apiStatus={apiStatus} onLogout={handleLogout} />;
 }

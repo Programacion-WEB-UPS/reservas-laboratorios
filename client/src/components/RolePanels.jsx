@@ -7,64 +7,113 @@ import ReportsPanel from './ReportsPanel.jsx';
 import LaboratorioManagement from './LaboratorioManagement.jsx';
 import IncidenciaReportForm from './IncidenciaReportForm.jsx';
 import IncidenciaManagement from './IncidenciaManagement.jsx';
-
 import ReservasPanel from './ReservasPanel.jsx';
 import SolicitudesPanel from './SolicitudesPanel.jsx';
-
 import NotificacionesPanel from './NotificacionesPanel.jsx';
 
-export function AdminPanel({ usuario }) {
+function RoleShell({
+  roleClass,
+  roleLabel,
+  usuario,
+  apiStatus,
+  onLogout,
+  navItems,
+  seccion,
+  onSelect,
+  title,
+  subtitle,
+  children,
+}) {
+  return (
+    <div className={`app-shell ${roleClass}`}>
+      <aside className="app-sidebar">
+        <div className="sidebar-top">
+          <p className="brand-mark">
+            <strong>LAB</strong> <span>/ reservas</span>
+          </p>
+          <span className="role-pill">{roleLabel}</span>
+        </div>
+
+        <nav className="role-nav" aria-label={`Secciones de ${roleLabel.toLowerCase()}`}>
+          {navItems.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={`nav-item ${seccion === item.id ? 'is-active' : ''}`}
+              aria-current={seccion === item.id ? 'page' : undefined}
+              onClick={() => onSelect(item.id)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </nav>
+
+        <div className="sidebar-footer">
+          <button type="button" className="btn-logout" onClick={onLogout}>
+            Cerrar sesión
+          </button>
+        </div>
+      </aside>
+
+      <div className="app-main">
+        <header className="app-topbar">
+          <p className="topbar-breadcrumb">
+            LabReserva / <strong>{roleLabel}</strong>
+          </p>
+          <div className="topbar-meta">
+            <p role="status" className="topbar-status">{apiStatus}</p>
+            <span className="topbar-user">{usuario.nombre}</span>
+          </div>
+        </header>
+
+        <main className="app-content">
+          <div className="panel-header">
+            <h1>{title}</h1>
+            <p>{subtitle}</p>
+          </div>
+
+          <div className="card panel-body">{children}</div>
+        </main>
+      </div>
+    </div>
+  );
+}
+
+const ADMIN_NAV = [
+  { id: 'usuarios', label: 'Usuarios' },
+  { id: 'laboratorios', label: 'Laboratorios' },
+  { id: 'equipos', label: 'Equipos' },
+  { id: 'horarios', label: 'Horarios y bloqueos' },
+  { id: 'calendario', label: 'Calendario' },
+  { id: 'solicitudes', label: 'Solicitudes' },
+  { id: 'incidencias', label: 'Incidencias' },
+  { id: 'reportes', label: 'Reportes' },
+  { id: 'notificaciones', label: 'Notificaciones' },
+];
+
+const USER_NAV = [
+  { id: 'calendario', label: 'Calendario' },
+  { id: 'reservas', label: 'Mis reservas' },
+  { id: 'incidencias', label: 'Reportar incidencia' },
+  { id: 'notificaciones', label: 'Notificaciones' },
+];
+
+export function AdminPanel({ usuario, apiStatus, onLogout }) {
   const [seccion, setSeccion] = useState('usuarios');
 
   return (
-    <section>
-      <h2>Panel de Administrador</h2>
-      <p>Bienvenido, <strong>{usuario.nombre}</strong> ({usuario.correo}).</p>
-
-      <nav aria-label="Secciones de administrador">
-        <button
-          type="button"
-          onClick={() => setSeccion('usuarios')}
-          disabled={seccion === 'usuarios'}
-        >
-          Usuarios
-        </button>
-        <button
-          type="button"
-          onClick={() => setSeccion('laboratorios')}
-          disabled={seccion === 'laboratorios'}
-        >
-          Laboratorios
-        </button>
-        <button
-          type="button"
-          onClick={() => setSeccion('reportes')}
-          disabled={seccion === 'reportes'}
-        >
-          Reportes
-        </button>
-        <button type="button" onClick={() => setSeccion('equipos')} disabled={seccion === 'equipos'}>
-          Equipos
-        </button>
-        <button type="button" onClick={() => setSeccion('horarios')} disabled={seccion === 'horarios'}>
-          Horarios
-        </button>
-        <button type="button" onClick={() => setSeccion('calendario')} disabled={seccion === 'calendario'}>
-          Calendario
-        </button>
-        <button type="button" onClick={() => setSeccion('incidencias')} disabled={seccion === 'incidencias'}>
-          Incidencias
-        </button>
-        <button type="button" onClick={() => setSeccion('solicitudes')} disabled={seccion === 'solicitudes'}>
-          Solicitudes
-        </button>
-        <button type="button" onClick={() => setSeccion('notificaciones')} disabled={seccion === 'notificaciones'}>
-          Notificaciones
-        </button>
-      </nav>
-
-      <hr />
-
+    <RoleShell
+      roleClass="role-admin"
+      roleLabel="Administrador"
+      usuario={usuario}
+      apiStatus={apiStatus}
+      onLogout={onLogout}
+      navItems={ADMIN_NAV}
+      seccion={seccion}
+      onSelect={setSeccion}
+      title="Panel de Administrador"
+      subtitle={`Bienvenido, ${usuario.nombre} (${usuario.correo}).`}
+    >
       {seccion === 'solicitudes' && <SolicitudesPanel />}
       {seccion === 'usuarios' && <UserManagement currentUserId={usuario.id} />}
       {seccion === 'laboratorios' && <LaboratorioManagement />}
@@ -74,34 +123,54 @@ export function AdminPanel({ usuario }) {
       {seccion === 'reportes' && <ReportsPanel />}
       {seccion === 'incidencias' && <IncidenciaManagement />}
       {seccion === 'notificaciones' && <NotificacionesPanel />}
-    </section>
+    </RoleShell>
   );
 }
 
-export function DocentePanel({ usuario }) {
+export function DocentePanel({ usuario, apiStatus, onLogout }) {
+  const [seccion, setSeccion] = useState('calendario');
+
   return (
-    <section>
-      <h2>Panel de Docente</h2>
-      <p>Bienvenido, <strong>{usuario.nombre}</strong>.</p>
-      <ReservasPanel docente />
-      <CalendarioPanel />
-      <hr />
-      <IncidenciaReportForm />
-      <NotificacionesPanel />
-    </section>
+    <RoleShell
+      roleClass="role-docente"
+      roleLabel="Docente"
+      usuario={usuario}
+      apiStatus={apiStatus}
+      onLogout={onLogout}
+      navItems={USER_NAV}
+      seccion={seccion}
+      onSelect={setSeccion}
+      title="Agenda de laboratorios"
+      subtitle={`Bienvenido, ${usuario.nombre}. Reserva laboratorios completos para tus clases y prácticas.`}
+    >
+      {seccion === 'calendario' && <CalendarioPanel />}
+      {seccion === 'reservas' && <ReservasPanel docente />}
+      {seccion === 'incidencias' && <IncidenciaReportForm />}
+      {seccion === 'notificaciones' && <NotificacionesPanel />}
+    </RoleShell>
   );
 }
 
-export function EstudiantePanel({ usuario }) {
+export function EstudiantePanel({ usuario, apiStatus, onLogout }) {
+  const [seccion, setSeccion] = useState('calendario');
+
   return (
-    <section>
-      <h2>Panel de Estudiante</h2>
-      <p>Bienvenido, <strong>{usuario.nombre}</strong>.</p>
-      <ReservasPanel docente={false} />
-      <CalendarioPanel />
-      <hr />
-      <IncidenciaReportForm />
-      <NotificacionesPanel />
-    </section>
+    <RoleShell
+      roleClass="role-estudiante"
+      roleLabel="Estudiante"
+      usuario={usuario}
+      apiStatus={apiStatus}
+      onLogout={onLogout}
+      navItems={USER_NAV}
+      seccion={seccion}
+      onSelect={setSeccion}
+      title="Agenda de laboratorios"
+      subtitle={`Bienvenido, ${usuario.nombre}. Elige una franja libre y reserva un equipo operativo.`}
+    >
+      {seccion === 'calendario' && <CalendarioPanel />}
+      {seccion === 'reservas' && <ReservasPanel docente={false} />}
+      {seccion === 'incidencias' && <IncidenciaReportForm />}
+      {seccion === 'notificaciones' && <NotificacionesPanel />}
+    </RoleShell>
   );
 }
