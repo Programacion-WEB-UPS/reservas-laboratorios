@@ -1,23 +1,36 @@
 # LabReserva
 
-Proyecto integrador de Programación y Plataformas Web para gestionar reservas de laboratorios y equipos. Esta primera entrega incluye el arranque local de React, Express y SQLite. La base local incluye siete tablas y datos de prueba para los tres roles.
+Proyecto integrador de Programación y Plataformas Web para gestionar reservas de laboratorios y equipos. Incluye el arranque local de React, Express y SQLite, con siete tablas, datos de prueba para los tres roles y flujo completo de reservas, incidencias, reportes y notificaciones.
 
 ## Estructura
 
 | Carpeta | Contenido |
 | --- | --- |
-| `client/` | Interfaz en React con Vite y servicio para consultar la API. |
+| `client/` | Interfaz en React con Vite y servicios para consultar la API. |
 | `backend/` | API REST en Express. |
-| `backend/db/` | Conexión e inicialización de SQLite. |
+| `backend/db/` | Conexión, esquema y datos iniciales de SQLite. |
 | `backend/data/` | Base generada localmente e ignorada por Git. |
 
 React consulta la API y Express accede a SQLite mediante `node:sqlite`, incluido en Node.js. El proyecto usa npm workspaces para instalar las dependencias desde la raíz.
 
-## Ejecutar localmente
+## Requisitos previos
 
-Usa Node.js 26.13.0 y npm. Si usas nvm, ejecuta `nvm install` y `nvm use` desde la raíz.
+- **Git** para clonar el repositorio.
+- **Node.js 26.13.0** (o `26.13.x`) y **npm**. Comprueba tu versión con `node -v`.
+- Si usas `nvm`, ejecuta `nvm install` y `nvm use` desde la raíz del repositorio.
 
-Instala las dependencias e inicializa la base desde la raíz del proyecto.
+## Instalación y ejecución local
+
+Ejecuta todos los comandos desde la **raíz del repositorio**.
+
+1. **Clonar el repositorio y entrar a la carpeta:**
+
+```bash
+git clone [https://github.com/Programacion-WEB-UPS/reservas-laboratorios.git](https://github.com/Programacion-WEB-UPS/reservas-laboratorios.git)
+cd reservas-laboratorios
+```
+
+2. **Instalar dependencias y preparar la base de datos local:**
 
 ```bash
 npm ci
@@ -25,25 +38,57 @@ npm run db:init
 npm run db:seed
 ```
 
-En una terminal, inicia la API.
+- `npm run db:init` crea el archivo `backend/data/reservas.sqlite` y sus siete tablas.
+- `npm run db:seed` carga las cuentas de prueba, laboratorios, equipos, horarios, reservas, incidencias y notificaciones de ejemplo.
+
+3. **Iniciar la API (Terminal 1 — mantener abierta):**
 
 ```bash
 npm run dev:server
 ```
 
-En otra terminal, inicia el frontend.
+Debe mostrar `API local en http://127.0.0.1:3001`. Mantén esta terminal abierta mientras uses la aplicación.
+
+4. **Iniciar el frontend (Terminal 2 — mantener abierta):**
+
+Abre una segunda terminal en la raíz del proyecto y ejecuta:
 
 ```bash
 npm run dev:client
 ```
 
-Abre [LabReserva en el navegador](http://127.0.0.1:5173). La pantalla debe mostrar que la API y la base de datos están conectadas. Puedes consultar la API directamente en [`/api/health`](http://127.0.0.1:3001/api/health).
+Mantén también esta terminal abierta mientras trabajas en el navegador.
 
-Para verificar que el frontend compila, ejecuta `npm run build`.
+## Comprobación rápida
+
+- **API:** abre [http://127.0.0.1:3001/api/health](http://127.0.0.1:3001/api/health).
+  - Resultado esperado: `{"status":"ok"}`
+- **Aplicación React:** abre [http://127.0.0.1:5173/](http://127.0.0.1:5173/).
+  - La pantalla debe confirmar que la API y la base de datos están conectadas.
+  - Inicia sesión con una cuenta de prueba (por ejemplo `admin@ups.edu.ec` / `admin123`) y comprueba que carga su panel.
+- **Compilación de producción (opcional):** ejecuta `npm run build` desde la raíz para verificar que el cliente compila sin errores.
+
+### Cuentas de prueba
+
+| Rol | Correo de prueba | Contraseña de prueba |
+| --- | --- | --- |
+| Administrador | admin@ups.edu.ec | admin123 |
+| Docente | docente@ups.edu.ec | docente123 |
+| Estudiante | estudiante@ups.edu.ec | estudiante123 |
+
+### Verificación por sistema operativo
+
+| Sistema operativo | Entorno probado | Resultado |
+| --- | --- | --- |
+| Windows (CMD) | Node `v26.13.1`, clon limpio (`npm ci`, `db:init`, `db:seed`, `dev:server`, `dev:client`) | Probado por Elkin Chamba: `/api/health` devolvió `{"status":"ok"}` y React cargó con inicio de sesión operativo. |
+| macOS | Pendiente de confirmación por Daniel | Por confirmar durante la revisión del PR. |
 
 ## Base de datos
 
-Cada integrante genera su archivo local en `backend/data/reservas.sqlite`. Para reconstruirlo desde cero, detén el servidor y ejecuta `npm run db:reset`. Este comando elimina los datos de las siete tablas y vuelve a cargar los ejemplos.
+Cada integrante genera su archivo local en `backend/data/reservas.sqlite`.
+
+- `npm run db:init` y `npm run db:seed` preparan la base local por primera vez.
+- `npm run db:reset` **borra todos tus registros de trabajo** de las siete tablas y vuelve a cargar únicamente los datos de ejemplo. Detén el servidor (`Ctrl + C` en la Terminal 1) antes de ejecutarlo.
 
 ```mermaid
 erDiagram
@@ -83,8 +128,8 @@ erDiagram
   }
   horarios_bloqueos {
     INTEGER id PK
-    INTEGER laboratorio_id FK
     TEXT tipo
+    INTEGER laboratorio_id FK
     INTEGER dia_semana
     TEXT fecha_especifica
     TEXT hora_inicio
@@ -131,18 +176,12 @@ erDiagram
 
 Una fila de `horarios_bloqueos` usa `dia_semana` para un horario recurrente o `fecha_especifica` para un día concreto. Las restricciones completas están en [el esquema SQL](backend/db/schema.sql).
 
-| Rol | Correo de prueba | Contraseña de prueba |
-| --- | --- | --- |
-| Administrador | admin@ups.edu.ec | admin123 |
-| Docente | docente@ups.edu.ec | docente123 |
-| Estudiante | estudiante@ups.edu.ec | estudiante123 |
+## Autenticación y API de reservas
 
-Envía `POST /api/auth/login` con un objeto JSON con los campos `correo` y `password`. Usa el token de respuesta en la cabecera `Authorization: Bearer <token>` al consultar `GET /api/auth/me`. Las sesiones duran ocho horas y se descartan al reiniciar el servidor. Para proteger las nuevas rutas usa primero `requireSession` y después `requireRole('Administrador')` u otro rol admitido.
-
-### API de reservas
+Envía `POST /api/auth/login` con un objeto JSON con los campos `correo` y `password`. Usa el token de respuesta en la cabecera `Authorization: Bearer <token>` al consultar `GET /api/auth/me`. Las sesiones duran ocho horas y se descartan al reiniciar el servidor. Para proteger las rutas usa primero `requireSession` y después `requireRole('Administrador')` u otro rol admitido.
 
 Usa la sesión de un docente o estudiante. Envía `POST /api/reservas` con `laboratorio_id`, `fecha` (AAAA-MM-DD), `hora_inicio` y `hora_fin` (HH:MM de Ecuador continental). Un docente envía también `asignatura` y `motivo` para solicitar el laboratorio completo. Un estudiante envía `equipo_id` para reservar un equipo operativo.
 
 `GET /api/reservas` devuelve el historial del usuario autenticado. `PATCH /api/reservas/:id/cancelar` cancela una reserva propia pendiente o aprobada antes de su inicio. Express finaliza las reservas aprobadas que ya terminaron al arrancar y vuelve a comprobar cada 30 segundos.
 
-En **Administrador → Solicitudes**, se pueden aprobar o rechazar las solicitudes pendientes con un mensaje. La aprobación vuelve a comprobar la disponibilidad y se rechaza si se cruza con alguna reserva ya confirmada. La decisión y el aviso se guardan juntos. El docente ve el mensaje en **Mis reservas**. La bandeja de avisos del issue #17 puede leer las filas que estas rutas ya guardan en `notificaciones`.
+En **Administrador → Solicitudes**, se pueden aprobar o rechazar las solicitudes pendientes con un mensaje. La aprobación vuelve a comprobar la disponibilidad y se rechaza si se cruza con alguna reserva ya confirmada. La decisión y el aviso se guardan juntos. El docente ve el mensaje en **Mis reservas**, y todos los roles pueden consultar y marcar como leídos sus avisos desde la bandeja de notificaciones (`/api/notificaciones`).
