@@ -19,3 +19,17 @@ export async function listarMisNotificaciones() {
 
   return data;
 }
+
+export async function marcarNotificacionComoLeida(id) {
+  const response = await fetch(`/api/notificaciones/${id}/leida`, {
+    method: 'PATCH',
+    headers: getAuthHeaders(),
+  });
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data.error || 'No se pudo marcar la notificación como leída.');
+  }
+
+  return data;
+}
