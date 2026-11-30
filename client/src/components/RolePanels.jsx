@@ -1,10 +1,12 @@
+import { useState } from 'react';
 import CalendarioPanel from './CalendarioPanel.jsx';
 import HorariosPanel from './HorariosPanel.jsx';
 import EquipoManagement from './EquipoManagement.jsx';
-import { useState } from 'react';
 import UserManagement from './UserManagement.jsx';
 import ReportsPanel from './ReportsPanel.jsx';
 import LaboratorioManagement from './LaboratorioManagement.jsx';
+import IncidenciaReportForm from './IncidenciaReportForm.jsx';
+import IncidenciaManagement from './IncidenciaManagement.jsx';
 
 export function AdminPanel({ usuario }) {
   const [seccion, setSeccion] = useState('usuarios');
@@ -45,6 +47,9 @@ export function AdminPanel({ usuario }) {
         <button type="button" onClick={() => setSeccion('calendario')} disabled={seccion === 'calendario'}>
           Calendario
         </button>
+        <button type="button" onClick={() => setSeccion('incidencias')} disabled={seccion === 'incidencias'}>
+          Incidencias
+        </button>
       </nav>
 
       <hr />
@@ -55,6 +60,7 @@ export function AdminPanel({ usuario }) {
       {seccion === 'horarios' && <HorariosPanel />}
       {seccion === 'calendario' && <CalendarioPanel />}
       {seccion === 'reportes' && <ReportsPanel />}
+      {seccion === 'incidencias' && <IncidenciaManagement />}
     </section>
   );
 }
@@ -69,6 +75,8 @@ export function DocentePanel({ usuario }) {
         <li>Revisar estado de solicitudes y notificaciones</li>
       </ul>
       <CalendarioPanel />
+      <hr />
+      <IncidenciaReportForm />
     </section>
   );
 }
@@ -83,6 +91,8 @@ export function EstudiantePanel({ usuario }) {
         <li>Revisar avisos y estado de reservas</li>
       </ul>
       <CalendarioPanel />
+      <hr />
+      <IncidenciaReportForm />
     </section>
   );
 }
