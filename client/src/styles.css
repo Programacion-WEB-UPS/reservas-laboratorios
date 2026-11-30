@@ -787,3 +787,339 @@ tr:last-child td {
     font-size: 0.78rem;
   }
 }
+
+
+
+/* 7. Calendario semanal (#41)*/
+.panel-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.section-heading h3 {
+  margin-bottom: var(--space-1);
+}
+
+.section-heading p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.empty-state {
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--bg-page);
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+.calendario-filtros {
+  max-width: 36rem;
+}
+
+.calendario-leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.calendario-semana {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(14.5rem, 100%), 1fr));
+  gap: var(--space-3);
+}
+
+.calendario-dia {
+  background: var(--bg-page);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.calendario-dia h4 {
+  margin: 0 0 var(--space-3);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--border-color);
+  font-size: 0.92rem;
+  text-transform: capitalize;
+}
+
+.calendario-franjas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.calendario-franja {
+  padding: 0.6rem 0.7rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  border-left-width: 4px;
+}
+
+.calendario-franja.libre {
+  background: var(--status-success-bg);
+  border-color: #c8ebd4;
+  border-left-color: var(--status-success-text);
+}
+
+.calendario-franja.reservada {
+  background: var(--status-info-bg);
+  border-color: #c9d8ff;
+  border-left-color: var(--status-info-text);
+}
+
+.calendario-franja.bloqueada {
+  background: var(--status-blocked-bg);
+  border-color: #dec9e3;
+  border-left-color: var(--status-blocked-text);
+}
+
+.franja-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.franja-hora {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.franja-detalle {
+  margin: var(--space-1) 0 0;
+  font-size: 0.83rem;
+  color: var(--text-secondary);
+}
+
+/*8. Formulario de reservas y solicitudes (#41) */
+.reserva-form {
+  background: var(--bg-page);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+}
+
+.form-fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.form-fieldset legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.form-grid-time {
+  grid-template-columns: repeat(auto-fit, minmax(min(10.5rem, 100%), 1fr));
+}
+
+.form-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.field-hint {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+
+/* 9. Historial de reservas (#41) */
+.badge-neutral {
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+}
+
+.reservas-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
+  gap: var(--space-3);
+}
+
+.reserva-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--bg-page);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.reserva-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.reserva-title {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.reserva-equipo {
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+}
+
+.reserva-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(8.5rem, 100%), 1fr));
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.reserva-meta dt {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-muted);
+}
+
+.reserva-meta dd {
+  margin: 0.15rem 0 0;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.reserva-respuesta {
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-left: 4px solid var(--role-accent, var(--color-primary));
+}
+
+.reserva-respuesta-label {
+  display: block;
+  margin-bottom: var(--space-1);
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-muted);
+}
+
+.reserva-respuesta p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--text-primary);
+}
+
+.reserva-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: auto;
+}
+
+
+
+
+
+
+
+
+
+/* 10. Solicitudes de Administración y ajustes móviles (#41) */
+.solicitudes-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.solicitud-card {
+  padding: var(--space-4);
+  background: var(--bg-page);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.solicitud-legend {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.solicitud-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.solicitud-id {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.solicitud-motivo {
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+}
+
+.solicitud-motivo p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--text-primary);
+}
+
+@media (max-width: 600px) {
+  .reserva-form,
+  .reserva-card,
+  .solicitud-card {
+    padding: var(--space-3);
+  }
+
+  .form-actions button,
+  .reserva-actions button {
+    width: 100%;
+  }
+}

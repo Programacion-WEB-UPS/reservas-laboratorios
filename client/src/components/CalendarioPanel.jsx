@@ -5,7 +5,12 @@ import { consultarHorario } from '../services/horarios.js';
 const formatoDia = new Intl.DateTimeFormat('es-EC', {
   weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC',
 });
-const clases = { Libre: 'libre', Reservada: 'reservada', Bloqueada: 'bloqueada' };
+
+const estilosEstado = {
+  Libre: { item: 'libre', badge: 'badge-success' },
+  Reservada: { item: 'reservada', badge: 'badge-info' },
+  Bloqueada: { item: 'bloqueada', badge: 'badge-blocked' },
+};
 
 export default function CalendarioPanel() {
   const [laboratorios, setLaboratorios] = useState([]);
@@ -38,23 +43,64 @@ export default function CalendarioPanel() {
   }
 
   return (
-    <section>
-      <h3>Calendario semanal</h3>
-      <p><label>Laboratorio <select value={lab} onChange={e => cambiar(setLab, e.target.value)}>
-        <option value="">Selecciona un laboratorio</option>
-        {laboratorios.map(l => <option key={l.id} value={l.id}>{l.nombre}</option>)}
-      </select></label></p>
-      <p><label>Fecha de la semana <input type="date" value={fecha} onChange={e => cambiar(setFecha, e.target.value)} /></label></p>
+    <section className="panel-section">
+      <div className="section-heading">
+        <h3>Calendario semanal</h3>
+        <p>Consulta la disponibilidad por laboratorio y elige una semana para ver tramos libres, reservados y bloqueados.</p>
+      </div>
+
+      <div className="form-grid calendario-filtros">
+        <div className="field">
+          <label htmlFor="calendario-lab">Laboratorio</label>
+          <select id="calendario-lab" value={lab} onChange={e => cambiar(setLab, e.target.value)}>
+            <option value="">Selecciona un laboratorio</option>
+            {laboratorios.map(l => <option key={l.id} value={l.id}>{l.nombre}</option>)}
+          </select>
+        </div>
+
+        <div className="field">
+          <label htmlFor="calendario-fecha">Fecha de la semana</label>
+          <input id="calendario-fecha" type="date" value={fecha} onChange={e => cambiar(setFecha, e.target.value)} />
+        </div>
+      </div>
+
+      <div className="calendario-leyenda" aria-label="Leyenda de estados del calendario">
+        <span className="badge badge-success">Libre</span>
+        <span className="badge badge-info">Reservada</span>
+        <span className="badge badge-blocked">Bloqueada</span>
+      </div>
+
       {error && <p role="alert">{error}</p>}
       {cargando && <p role="status">Consultando semana…</p>}
+
+      {!lab && !error && (
+        <p className="empty-state">Selecciona un laboratorio para ver su calendario semanal.</p>
+      )}
+
       <div className="calendario-semana">
-        {dias.map(dia => <section className="calendario-dia" key={dia.fecha}>
-          <h4>{formatoDia.format(new Date(dia.fecha + 'T00:00:00Z'))}</h4>
-          {dia.franjas.length ? <ul>{dia.franjas.map(f => <li key={f.inicio} className={clases[f.estado]}>
-            {f.inicio}–{f.fin} · <strong>{f.estado}</strong>
-            {f.detalle && <div>{f.detalle}</div>}
-          </li>)}</ul> : <p>Sin atención programada</p>}
-        </section>)}
+        {dias.map(dia => (
+          <section className="calendario-dia" key={dia.fecha}>
+            <h4>{formatoDia.format(new Date(dia.fecha + 'T00:00:00Z'))}</h4>
+            {dia.franjas.length ? (
+              <ul className="calendario-franjas">
+                {dia.franjas.map(f => {
+                  const estilo = estilosEstado[f.estado] || { item: '', badge: '' };
+                  return (
+                    <li key={f.inicio} className={`calendario-franja ${estilo.item}`}>
+                      <div className="franja-top">
+                        <span className="franja-hora">{f.inicio} – {f.fin}</span>
+                        <span className={`badge ${estilo.badge}`}>{f.estado}</span>
+                      </div>
+                      {f.detalle && <p className="franja-detalle">{f.detalle}</p>}
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="empty-state">Sin atención programada</p>
+            )}
+          </section>
+        ))}
       </div>
     </section>
   );
