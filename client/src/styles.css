@@ -1053,3 +1053,73 @@ tr:last-child td {
   justify-content: flex-end;
   margin-top: auto;
 }
+
+
+
+
+
+
+
+
+
+/* 10. Solicitudes de Administración y ajustes móviles (#41) */
+.solicitudes-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.solicitud-card {
+  padding: var(--space-4);
+  background: var(--bg-page);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.solicitud-legend {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.solicitud-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.solicitud-id {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.solicitud-motivo {
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+}
+
+.solicitud-motivo p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--text-primary);
+}
+
+@media (max-width: 600px) {
+  .reserva-form,
+  .reserva-card,
+  .solicitud-card {
+    padding: var(--space-3);
+  }
+
+  .form-actions button,
+  .reserva-actions button {
+    width: 100%;
+  }
+}
