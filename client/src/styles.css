@@ -1123,3 +1123,78 @@ tr:last-child td {
     width: 100%;
   }
 }
+
+/* 11. Gestión de equipos, laboratorios y horarios (#40) */
+.gestion-form {
+  background: var(--bg-page);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+}
+
+.gestion-toolbar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.gestion-toolbar-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.gestion-toolbar h4 {
+  margin: 0;
+}
+
+.gestion-filter {
+  min-width: min(16rem, 100%);
+}
+
+.gestion-table-wrap {
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+}
+
+.gestion-table {
+  border: 0;
+  border-radius: 0;
+  min-width: 34rem;
+}
+
+.gestion-table th,
+.gestion-table td {
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.gestion-table tbody tr:hover {
+  background: var(--bg-page);
+}
+
+.table-actions {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: var(--space-2);
+}
+
+.table-actions button {
+  padding: 0.4rem 0.75rem;
+  font-size: 0.84rem;
+}
+
+@media (max-width: 600px) {
+  .gestion-form {
+    padding: var(--space-3);
+  }
+
+  .gestion-filter {
+    width: 100%;
+    min-width: 0;
+  }
+}
