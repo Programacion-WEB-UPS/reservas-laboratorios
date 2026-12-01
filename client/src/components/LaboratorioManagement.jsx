@@ -21,6 +21,10 @@ function formatearEstado(estado) {
   return estado === 'en_mantenimiento' ? 'En mantenimiento' : 'Disponible';
 }
 
+function claseEstado(estado) {
+  return estado === 'en_mantenimiento' ? 'badge badge-warning' : 'badge badge-success';
+}
+
 export default function LaboratorioManagement() {
   const [laboratorios, setLaboratorios] = useState([]);
   const [form, setForm] = useState(INITIAL_FORM);
@@ -140,144 +144,182 @@ export default function LaboratorioManagement() {
   }
 
   return (
-    <section>
-      <h3>Gestión de laboratorios</h3>
+    <section className="panel-section">
+      <div className="section-heading">
+        <h3>Gestión de laboratorios</h3>
+        <p>Crea laboratorios, actualiza su capacidad o software instalado y gestiona su disponibilidad.</p>
+      </div>
 
-      <form onSubmit={handleSubmit}>
-        <h4>{editingId ? 'Editar laboratorio' : 'Crear laboratorio'}</h4>
+      {error && <p role="alert">{error}</p>}
+      {mensaje && <p role="status">{mensaje}</p>}
 
-        <div>
-          <label htmlFor="lab-nombre">Nombre</label>
-          <input
-            id="lab-nombre"
-            name="nombre"
-            type="text"
-            value={form.nombre}
-            onChange={handleChange}
-            required
-          />
-        </div>
+      <form className="gestion-form" onSubmit={handleSubmit}>
+        <fieldset className="form-fieldset" disabled={saving}>
+          <legend>{editingId ? 'Editar laboratorio' : 'Crear laboratorio'}</legend>
 
-        <div>
-          <label htmlFor="lab-ubicacion">Ubicación</label>
-          <input
-            id="lab-ubicacion"
-            name="ubicacion"
-            type="text"
-            value={form.ubicacion}
-            onChange={handleChange}
-            required
-          />
-        </div>
+          <div className="form-grid">
+            <div className="field">
+              <label htmlFor="lab-nombre">Nombre</label>
+              <input
+                id="lab-nombre"
+                name="nombre"
+                type="text"
+                value={form.nombre}
+                onChange={handleChange}
+                placeholder="Ej. Laboratorio de Redes"
+                required
+              />
+            </div>
 
-        <div>
-          <label htmlFor="lab-capacidad">Capacidad</label>
-          <input
-            id="lab-capacidad"
-            name="capacidad"
-            type="number"
-            step="any"
-            value={form.capacidad}
-            onChange={handleChange}
-            required
-          />
-        </div>
+            <div className="field">
+              <label htmlFor="lab-ubicacion">Ubicación</label>
+              <input
+                id="lab-ubicacion"
+                name="ubicacion"
+                type="text"
+                value={form.ubicacion}
+                onChange={handleChange}
+                placeholder="Ej. Bloque B, Piso 2"
+                required
+              />
+            </div>
 
-        <div>
-          <label htmlFor="lab-software">Software instalado (opcional)</label>
-          <input
-            id="lab-software"
-            name="software_instalado"
-            type="text"
-            value={form.software_instalado}
-            onChange={handleChange}
-          />
-        </div>
+            <div className="field">
+              <label htmlFor="lab-capacidad">Capacidad</label>
+              <input
+                id="lab-capacidad"
+                name="capacidad"
+                type="number"
+                step="any"
+                value={form.capacidad}
+                onChange={handleChange}
+                placeholder="Ej. 25"
+                required
+              />
+            </div>
 
-        <div>
-          <label htmlFor="lab-foto">URL de foto (opcional)</label>
-          <input
-            id="lab-foto"
-            name="foto_url"
-            type="text"
-            value={form.foto_url}
-            onChange={handleChange}
-          />
-        </div>
+            <div className="field">
+              <label htmlFor="lab-estado">Estado</label>
+              <select
+                id="lab-estado"
+                name="estado"
+                value={form.estado}
+                onChange={handleChange}
+              >
+                <option value="disponible">Disponible</option>
+                <option value="en_mantenimiento">En mantenimiento</option>
+              </select>
+            </div>
 
-        <div>
-          <label htmlFor="lab-estado">Estado</label>
-          <select
-            id="lab-estado"
-            name="estado"
-            value={form.estado}
-            onChange={handleChange}
-          >
-            <option value="disponible">Disponible</option>
-            <option value="en_mantenimiento">En mantenimiento</option>
-          </select>
-        </div>
+            <div className="field">
+              <label htmlFor="lab-software">Software instalado (opcional)</label>
+              <input
+                id="lab-software"
+                name="software_instalado"
+                type="text"
+                value={form.software_instalado}
+                onChange={handleChange}
+                placeholder="Ej. VS Code, Packet Tracer"
+              />
+            </div>
 
-        {error && <p role="alert">{error}</p>}
-        {mensaje && <p role="status">{mensaje}</p>}
+            <div className="field">
+              <label htmlFor="lab-foto">URL de foto (opcional)</label>
+              <input
+                id="lab-foto"
+                name="foto_url"
+                type="text"
+                value={form.foto_url}
+                onChange={handleChange}
+                placeholder="https://..."
+              />
+            </div>
+          </div>
 
-        <button type="submit" disabled={saving}>
-          {saving ? 'Guardando...' : editingId ? 'Guardar cambios' : 'Crear laboratorio'}
-        </button>
-
-        {editingId && (
-          <button type="button" onClick={cancelEdit}>
-            Cancelar
-          </button>
-        )}
+          <div className="form-actions">
+            <button type="submit" className="btn-primary">
+              {saving ? 'Guardando...' : editingId ? 'Guardar cambios' : 'Crear laboratorio'}
+            </button>
+            {editingId && (
+              <button type="button" className="btn-secondary" onClick={cancelEdit}>
+                Cancelar
+              </button>
+            )}
+          </div>
+        </fieldset>
       </form>
 
-      {loading && <p>Cargando laboratorios...</p>}
+      <div className="gestion-toolbar">
+        <div className="gestion-toolbar-title">
+          <h4>Laboratorios registrados</h4>
+          <span className="badge badge-neutral">{laboratorios.length}</span>
+        </div>
+      </div>
 
-      {!loading && laboratorios.length === 0 ? (
-        <p>No hay laboratorios registrados.</p>
-      ) : (
-        <table>
-          <thead>
-            <tr>
-              <th>Nombre</th>
-              <th>Ubicación</th>
-              <th>Capacidad</th>
-              <th>Software</th>
-              <th>Foto</th>
-              <th>Estado</th>
-              <th>Acciones</th>
-            </tr>
-          </thead>
-          <tbody>
-            {laboratorios.map((lab) => (
-              <tr key={lab.id}>
-                <td>{lab.nombre}</td>
-                <td>{lab.ubicacion}</td>
-                <td>{lab.capacidad}</td>
-                <td>{lab.software_instalado || '—'}</td>
-                <td>
-                  {lab.foto_url ? (
-                    <a href={lab.foto_url} target="_blank" rel="noreferrer">
-                      Ver foto
-                    </a>
-                  ) : (
-                    'Sin foto'
-                  )}
-                </td>
-                <td>{formatearEstado(lab.estado)}</td>
-                <td>
-                  <button type="button" onClick={() => startEdit(lab)}>
-                    Editar
-                  </button>
-                  <button type="button" onClick={() => handleDelete(lab)}>
-                    Eliminar
-                  </button>
-                </td>
+      {loading && <p className="empty-state">Cargando laboratorios...</p>}
+
+      {!loading && laboratorios.length === 0 && (
+        <p className="empty-state">No hay laboratorios registrados.</p>
+      )}
+
+      {!loading && laboratorios.length > 0 && (
+        <div className="table-wrap gestion-table-wrap">
+          <table className="gestion-table">
+            <thead>
+              <tr>
+                <th>Nombre</th>
+                <th>Ubicación</th>
+                <th>Capacidad</th>
+                <th>Software</th>
+                <th>Foto</th>
+                <th>Estado</th>
+                <th>Acciones</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {laboratorios.map((lab) => (
+                <tr key={lab.id}>
+                  <td><strong>{lab.nombre}</strong></td>
+                  <td>{lab.ubicacion}</td>
+                  <td>{lab.capacidad}</td>
+                  <td className="cell-wrap">{lab.software_instalado || '—'}</td>
+                  <td>
+                    {lab.foto_url ? (
+                      <a href={lab.foto_url} target="_blank" rel="noreferrer">
+                        Ver foto
+                      </a>
+                    ) : (
+                      'Sin foto'
+                    )}
+                  </td>
+                  <td>
+                    <span className={claseEstado(lab.estado)}>
+                      {formatearEstado(lab.estado)}
+                    </span>
+                  </td>
+                  <td>
+                    <div className="table-actions">
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        onClick={() => startEdit(lab)}
+                      >
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-danger"
+                        onClick={() => handleDelete(lab)}
+                      >
+                        Eliminar
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </section>
   );

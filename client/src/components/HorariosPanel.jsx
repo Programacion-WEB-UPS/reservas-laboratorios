@@ -70,46 +70,204 @@ export default function HorariosPanel() {
   }
 
   return (
-    <section>
-      <h3>Horarios y bloqueos</h3>
-      <label>Laboratorio <select value={lab} disabled={ocupado} onChange={e => {
-        setLab(e.target.value); setHorarios([]); limpiar(); setError('');
-      }}>
-        <option value="">Selecciona un laboratorio</option>
-        {laboratorios.map(l => <option key={l.id} value={l.id}>{l.nombre}</option>)}
-      </select></label>
+    <section className="panel-section">
+      <div className="section-heading">
+        <h3>Horarios y bloqueos</h3>
+        <p>Configura las franjas de atención semanal y los bloqueos por clase fija, mantenimiento o feriado.</p>
+      </div>
+
+      <div className="field gestion-filter">
+        <label htmlFor="horarios-laboratorio">Laboratorio</label>
+        <select
+          id="horarios-laboratorio"
+          value={lab}
+          disabled={ocupado}
+          onChange={e => {
+            setLab(e.target.value);
+            setHorarios([]);
+            limpiar();
+            setError('');
+          }}
+        >
+          <option value="">Selecciona un laboratorio</option>
+          {laboratorios.map(l => <option key={l.id} value={l.id}>{l.nombre}</option>)}
+        </select>
+      </div>
+
       {error && <p role="alert">{error}</p>}
-      {lab && <>
-        <form onSubmit={guardar}>
-          <fieldset disabled={ocupado}>
-            <legend>{editando === null ? 'Nuevo horario' : 'Editar horario'}</legend>
-            <p><label>Tipo <select name="tipo" value={form.tipo} onChange={cambiar}>
-              <option value="franja_atencion">Franja de atención</option><option value="bloqueo">Bloqueo</option>
-            </select></label></p>
-            {form.tipo === 'bloqueo' && <p><label>Frecuencia <select name="modo" value={form.modo} onChange={cambiar}>
-              <option value="semanal">Semanal</option><option value="puntual">Fecha puntual</option>
-            </select></label></p>}
-            {form.tipo === 'bloqueo' && form.modo === 'puntual'
-              ? <p><label>Fecha <input type="date" name="fecha" value={form.fecha} onChange={cambiar} required /></label></p>
-              : <p><label>Día <select name="dia" value={form.dia} onChange={cambiar}>
-                {dias.map((dia, i) => <option key={dia} value={i + 1}>{dia}</option>)}
-              </select></label></p>}
-            <p><label>Desde <input type="time" name="inicio" value={form.inicio} onChange={cambiar} required /></label></p>
-            <p><label>Hasta <input type="time" name="fin" value={form.fin} onChange={cambiar} required /></label></p>
-            {form.tipo === 'bloqueo' && <p><label>Motivo <input name="motivo" list="motivos-bloqueo" value={form.motivo} onChange={cambiar} required /></label>
-              <datalist id="motivos-bloqueo"><option value="Clase fija" /><option value="Mantenimiento" /><option value="Feriado" /></datalist></p>}
-            <button>Guardar</button>
-            {editando !== null && <button type="button" onClick={limpiar}>Cancelar edición</button>}
-          </fieldset>
-        </form>
-        <ul>{horarios.map(h => <li key={h.id}>
-          <p>{h.fecha_especifica || dias[h.dia_semana - 1]} · {h.hora_inicio}–{h.hora_fin} · {h.tipo === 'bloqueo' ? h.motivo : 'Atención'}</p>
-          <button type="button" disabled={ocupado} onClick={() => editar(h)}>Editar</button>
-          <button type="button" disabled={ocupado} onClick={() => {
-            if (window.confirm('¿Eliminar este horario?')) modificar('horarios/' + h.id, { metodo: 'DELETE' });
-          }}>Eliminar</button>
-        </li>)}</ul>
-      </>}
+
+      {!lab && (
+        <p className="empty-state">Selecciona un laboratorio para ver y administrar sus horarios y bloqueos.</p>
+      )}
+
+      {lab && (
+        <>
+          <form className="gestion-form" onSubmit={guardar}>
+            <fieldset className="form-fieldset" disabled={ocupado}>
+              <legend>{editando === null ? 'Nuevo horario o bloqueo' : 'Editar horario o bloqueo'}</legend>
+
+              <div className="form-grid">
+                <div className="field">
+                  <label htmlFor="horario-tipo">Tipo</label>
+                  <select id="horario-tipo" name="tipo" value={form.tipo} onChange={cambiar}>
+                    <option value="franja_atencion">Franja de atención</option>
+                    <option value="bloqueo">Bloqueo</option>
+                  </select>
+                </div>
+
+                {form.tipo === 'bloqueo' && (
+                  <div className="field">
+                    <label htmlFor="horario-modo">Frecuencia</label>
+                    <select id="horario-modo" name="modo" value={form.modo} onChange={cambiar}>
+                      <option value="semanal">Semanal</option>
+                      <option value="puntual">Fecha puntual</option>
+                    </select>
+                  </div>
+                )}
+
+                {form.tipo === 'bloqueo' && form.modo === 'puntual' ? (
+                  <div className="field">
+                    <label htmlFor="horario-fecha">Fecha</label>
+                    <input
+                      id="horario-fecha"
+                      type="date"
+                      name="fecha"
+                      value={form.fecha}
+                      onChange={cambiar}
+                      required
+                    />
+                  </div>
+                ) : (
+                  <div className="field">
+                    <label htmlFor="horario-dia">Día</label>
+                    <select id="horario-dia" name="dia" value={form.dia} onChange={cambiar}>
+                      {dias.map((dia, i) => <option key={dia} value={i + 1}>{dia}</option>)}
+                    </select>
+                  </div>
+                )}
+
+                <div className="field">
+                  <label htmlFor="horario-inicio">Desde</label>
+                  <input
+                    id="horario-inicio"
+                    type="time"
+                    name="inicio"
+                    value={form.inicio}
+                    onChange={cambiar}
+                    required
+                  />
+                </div>
+
+                <div className="field">
+                  <label htmlFor="horario-fin">Hasta</label>
+                  <input
+                    id="horario-fin"
+                    type="time"
+                    name="fin"
+                    value={form.fin}
+                    onChange={cambiar}
+                    required
+                  />
+                </div>
+
+                {form.tipo === 'bloqueo' && (
+                  <div className="field">
+                    <label htmlFor="horario-motivo">Motivo</label>
+                    <input
+                      id="horario-motivo"
+                      name="motivo"
+                      list="motivos-bloqueo"
+                      value={form.motivo}
+                      onChange={cambiar}
+                      placeholder="Ej. Mantenimiento"
+                      required
+                    />
+                    <datalist id="motivos-bloqueo">
+                      <option value="Clase fija" />
+                      <option value="Mantenimiento" />
+                      <option value="Feriado" />
+                    </datalist>
+                  </div>
+                )}
+              </div>
+
+              <div className="form-actions">
+                <button type="submit" className="btn-primary">
+                  {editando === null ? 'Guardar horario' : 'Guardar cambios'}
+                </button>
+                {editando !== null && (
+                  <button type="button" className="btn-secondary" onClick={limpiar}>
+                    Cancelar edición
+                  </button>
+                )}
+              </div>
+            </fieldset>
+          </form>
+
+          <div className="gestion-toolbar">
+            <div className="gestion-toolbar-title">
+              <h4>Horarios configurados</h4>
+              <span className="badge badge-neutral">{horarios.length}</span>
+            </div>
+          </div>
+
+          {!ocupado && horarios.length === 0 ? (
+            <p className="empty-state">Este laboratorio todavía no tiene horarios ni bloqueos registrados.</p>
+          ) : (
+            <div className="table-wrap gestion-table-wrap">
+              <table className="gestion-table">
+                <thead>
+                  <tr>
+                    <th>Día o fecha</th>
+                    <th>Horario</th>
+                    <th>Tipo</th>
+                    <th>Detalle</th>
+                    <th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {horarios.map(h => (
+                    <tr key={h.id}>
+                      <td><strong>{h.fecha_especifica || dias[h.dia_semana - 1]}</strong></td>
+                      <td>{h.hora_inicio}–{h.hora_fin}</td>
+                      <td>
+                        <span className={h.tipo === 'bloqueo' ? 'badge badge-blocked' : 'badge badge-success'}>
+                          {h.tipo === 'bloqueo' ? 'Bloqueo' : 'Atención'}
+                        </span>
+                      </td>
+                      <td className="cell-wrap">{h.tipo === 'bloqueo' ? h.motivo : 'Franja de atención'}</td>
+                      <td>
+                        <div className="table-actions">
+                          <button
+                            type="button"
+                            className="btn-secondary"
+                            disabled={ocupado}
+                            onClick={() => editar(h)}
+                          >
+                            Editar
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-danger"
+                            disabled={ocupado}
+                            onClick={() => {
+                              if (window.confirm('¿Eliminar este horario?')) {
+                                modificar('horarios/' + h.id, { metodo: 'DELETE' });
+                              }
+                            }}
+                          >
+                            Eliminar
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </>
+      )}
     </section>
   );
 }
