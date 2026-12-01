@@ -1198,3 +1198,8 @@ tr:last-child td {
     min-width: 0;
   }
 }
+
+.gestion-table td.cell-wrap {
+  white-space: normal;
+  min-width: 11rem;
+}
