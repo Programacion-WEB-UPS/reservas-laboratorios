@@ -3,6 +3,36 @@ import { getAllIncidencias, updateIncidencia } from '../services/incidencias.js'
 
 const TOKEN_KEY = 'labreserva_token';
 
+function formatearPrioridad(prioridad) {
+  if (prioridad === 'alta') return 'Prioridad alta';
+  if (prioridad === 'baja') return 'Prioridad baja';
+  return 'Prioridad media';
+}
+
+function clasePrioridad(prioridad) {
+  if (prioridad === 'alta') return 'badge badge-danger';
+  if (prioridad === 'baja') return 'badge badge-info';
+  return 'badge badge-warning';
+}
+
+function formatearEstadoIncidencia(estado) {
+  if (estado === 'en_revision') return 'En revisión';
+  if (estado === 'resuelta') return 'Resuelta';
+  return 'Abierta';
+}
+
+function claseEstadoIncidencia(estado) {
+  if (estado === 'en_revision') return 'badge badge-warning';
+  if (estado === 'resuelta') return 'badge badge-success';
+  return 'badge badge-danger';
+}
+
+function formatearEstadoEquipo(estado) {
+  if (estado === 'danado') return 'Dañado';
+  if (estado === 'en_reparacion') return 'En reparación';
+  return 'Operativo';
+}
+
 export default function IncidenciaManagement() {
   const [incidencias, setIncidencias] = useState([]);
   const [borradores, setBorradores] = useState({});
@@ -76,51 +106,71 @@ export default function IncidenciaManagement() {
   }
 
   return (
-    <section>
-      <h3>Control de equipos dañados e incidencias</h3>
+    <section className="panel-section">
+      <div className="section-heading">
+        <h3>Control de equipos dañados e incidencias</h3>
+        <p>Revisa los reportes enviados, actualiza el estado de cada incidencia y controla la disponibilidad del equipo.</p>
+      </div>
 
       {error && <p role="alert">{error}</p>}
       {mensaje && <p role="status">{mensaje}</p>}
-      {loading && <p>Cargando incidencias...</p>}
+      {loading && <p className="empty-state">Cargando incidencias...</p>}
 
-      {!loading && incidencias.length === 0 ? (
-        <p>No hay incidencias registradas.</p>
-      ) : (
-        <table>
-          <thead>
-            <tr>
-              <th>ID</th>
-              <th>Laboratorio</th>
-              <th>Equipo</th>
-              <th>Reportado por</th>
-              <th>Descripción</th>
-              <th>Prioridad</th>
-              <th>Estado incidencia</th>
-              <th>Estado equipo</th>
-              <th>Acción</th>
-            </tr>
-          </thead>
-          <tbody>
-            {incidencias.map((inc) => {
-              const borrador = borradores[inc.id] || {
-                estado: inc.estado,
-                estado_equipo: inc.equipo_estado,
-              };
+      {!loading && incidencias.length === 0 && (
+        <p className="empty-state">No hay incidencias registradas.</p>
+      )}
 
-              return (
-                <tr key={inc.id}>
-                  <td>#{inc.id}</td>
-                  <td>{inc.laboratorio_nombre}</td>
-                  <td>
-                    {inc.equipo_codigo} ({inc.equipo_tipo})
-                  </td>
-                  <td>
-                    {inc.usuario_nombre} ({inc.usuario_rol})
-                  </td>
-                  <td>{inc.descripcion}</td>
-                  <td>{inc.prioridad}</td>
-                  <td>
+      {!loading && incidencias.length > 0 && (
+        <div className="incidencias-list">
+          {incidencias.map((inc) => {
+            const borrador = borradores[inc.id] || {
+              estado: inc.estado,
+              estado_equipo: inc.equipo_estado,
+            };
+            const estadoIncidenciaId = `inc-estado-${inc.id}`;
+            const estadoEquipoId = `inc-equipo-estado-${inc.id}`;
+
+            return (
+              <article key={inc.id} className="incidencia-card">
+                <div className="incidencia-header">
+                  <div className="reserva-title">
+                    <strong>
+                      Incidencia #{inc.id} · {inc.equipo_codigo} ({inc.equipo_tipo})
+                    </strong>
+                    <span className="reserva-equipo">{inc.laboratorio_nombre}</span>
+                  </div>
+
+                  <div className="incidencia-badges">
+                    <span className={clasePrioridad(inc.prioridad)}>
+                      {formatearPrioridad(inc.prioridad)}
+                    </span>
+                    <span className={claseEstadoIncidencia(inc.estado)}>
+                      {formatearEstadoIncidencia(inc.estado)}
+                    </span>
+                  </div>
+                </div>
+
+                <dl className="reserva-meta">
+                  <div>
+                    <dt>Reportado por</dt>
+                    <dd>{inc.usuario_nombre} ({inc.usuario_rol})</dd>
+                  </div>
+                  <div>
+                    <dt>Estado actual del equipo</dt>
+                    <dd>{formatearEstadoEquipo(inc.equipo_estado)}</dd>
+                  </div>
+                </dl>
+
+                <div className="incidencia-descripcion">
+                  <span className="reserva-respuesta-label">Descripción del daño</span>
+                  <p>{inc.descripcion}</p>
+                </div>
+
+                <div className="form-grid">
+                  <div className="field">
+                    <label htmlFor={estadoIncidenciaId}>Estado de incidencia</label>
                     <select
+                      id={estadoIncidenciaId}
                       aria-label={`Estado de incidencia ${inc.id}`}
                       value={borrador.estado}
                       onChange={(e) => handleSelectChange(inc.id, 'estado', e.target.value)}
@@ -129,9 +179,12 @@ export default function IncidenciaManagement() {
                       <option value="en_revision">En revisión</option>
                       <option value="resuelta">Resuelta</option>
                     </select>
-                  </td>
-                  <td>
+                  </div>
+
+                  <div className="field">
+                    <label htmlFor={estadoEquipoId}>Estado del equipo</label>
                     <select
+                      id={estadoEquipoId}
                       aria-label={`Estado de equipo ${inc.equipo_codigo}`}
                       value={borrador.estado_equipo}
                       onChange={(e) => handleSelectChange(inc.id, 'estado_equipo', e.target.value)}
@@ -140,21 +193,23 @@ export default function IncidenciaManagement() {
                       <option value="danado">Dañado</option>
                       <option value="en_reparacion">En reparación</option>
                     </select>
-                  </td>
-                  <td>
-                    <button
-                      type="button"
-                      disabled={savingId === inc.id}
-                      onClick={() => handleGuardar(inc)}
-                    >
-                      {savingId === inc.id ? 'Guardando...' : 'Guardar'}
-                    </button>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+                  </div>
+                </div>
+
+                <div className="form-actions">
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    disabled={savingId === inc.id}
+                    onClick={() => handleGuardar(inc)}
+                  >
+                    {savingId === inc.id ? 'Guardando...' : 'Guardar cambios'}
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+        </div>
       )}
     </section>
   );
