@@ -49,93 +49,126 @@ export default function ReportsPanel() {
   }
 
   return (
-    <section>
-      <h3>Panel de reportes</h3>
+    <section className="panel-section">
+      <div className="section-heading">
+        <h3>Panel de reportes</h3>
+        <p>Consulta la ocupación por laboratorio y los equipos con más incidencias dentro de un período.</p>
+      </div>
 
-      <form onSubmit={handleSubmit}>
-        <div>
-          <label htmlFor="rep-desde">Desde</label>
-          <input
-            id="rep-desde"
-            type="date"
-            value={desde}
-            onChange={(e) => setDesde(e.target.value)}
-            required
-          />
-        </div>
+      <form className="gestion-form" onSubmit={handleSubmit}>
+        <fieldset className="form-fieldset" disabled={loading}>
+          <legend>Filtrar por período</legend>
 
-        <div>
-          <label htmlFor="rep-hasta">Hasta</label>
-          <input
-            id="rep-hasta"
-            type="date"
-            value={hasta}
-            onChange={(e) => setHasta(e.target.value)}
-            required
-          />
-        </div>
+          <div className="form-grid">
+            <div className="field">
+              <label htmlFor="rep-desde">Desde</label>
+              <input
+                id="rep-desde"
+                type="date"
+                value={desde}
+                onChange={(e) => setDesde(e.target.value)}
+                required
+              />
+            </div>
 
-        <button type="submit" disabled={loading}>
-          {loading ? 'Consultando...' : 'Consultar período'}
-        </button>
+            <div className="field">
+              <label htmlFor="rep-hasta">Hasta</label>
+              <input
+                id="rep-hasta"
+                type="date"
+                value={hasta}
+                onChange={(e) => setHasta(e.target.value)}
+                required
+              />
+            </div>
+          </div>
+
+          <div className="form-actions">
+            <button type="submit" className="btn-primary">
+              {loading ? 'Consultando...' : 'Consultar período'}
+            </button>
+          </div>
+        </fieldset>
       </form>
 
       {error && <p role="alert">{error}</p>}
 
+      {loading && !reporte && (
+        <p className="empty-state">Consultando reportes...</p>
+      )}
+
       {reporte && (
         <>
-          <p>
+          <p className="alert-status">
             <strong>Criterio de ocupación:</strong> {reporte.criterioOcupacion}
           </p>
 
-          <h4>Ocupación por laboratorio</h4>
+          <div className="gestion-toolbar">
+            <div className="gestion-toolbar-title">
+              <h4>Ocupación por laboratorio</h4>
+              <span className="badge badge-neutral">{reporte.ocupacion.length}</span>
+            </div>
+          </div>
+
           {reporte.ocupacion.length === 0 ? (
-            <p>No hay reservas aprobadas ni finalizadas en el período seleccionado.</p>
+            <p className="empty-state">No hay reservas aprobadas ni finalizadas en el período seleccionado.</p>
           ) : (
-            <table>
-              <thead>
-                <tr>
-                  <th>Laboratorio</th>
-                  <th>Reservas</th>
-                  <th>Horas ocupadas</th>
-                </tr>
-              </thead>
-              <tbody>
-                {reporte.ocupacion.map((item) => (
-                  <tr key={item.laboratorio_id}>
-                    <td>{item.laboratorio}</td>
-                    <td>{item.total_reservas}</td>
-                    <td>{item.horas_ocupadas} h</td>
+            <div className="table-wrap gestion-table-wrap">
+              <table className="gestion-table">
+                <thead>
+                  <tr>
+                    <th>Laboratorio</th>
+                    <th>Reservas</th>
+                    <th>Horas ocupadas</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {reporte.ocupacion.map((item) => (
+                    <tr key={item.laboratorio_id}>
+                      <td><strong>{item.laboratorio}</strong></td>
+                      <td>{item.total_reservas}</td>
+                      <td>{item.horas_ocupadas} h</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
 
-          <h4>Equipos con más incidencias</h4>
+          <div className="gestion-toolbar">
+            <div className="gestion-toolbar-title">
+              <h4>Equipos con más incidencias</h4>
+              <span className="badge badge-neutral">{reporte.incidenciasEquipos.length}</span>
+            </div>
+          </div>
+
           {reporte.incidenciasEquipos.length === 0 ? (
-            <p>No hay incidencias registradas en el período seleccionado.</p>
+            <p className="empty-state">No hay incidencias registradas en el período seleccionado.</p>
           ) : (
-            <table>
-              <thead>
-                <tr>
-                  <th>Equipo</th>
-                  <th>Tipo</th>
-                  <th>Laboratorio</th>
-                  <th>Incidencias</th>
-                </tr>
-              </thead>
-              <tbody>
-                {reporte.incidenciasEquipos.map((item) => (
-                  <tr key={item.equipo_id}>
-                    <td>{item.equipo}</td>
-                    <td>{item.tipo}</td>
-                    <td>{item.laboratorio}</td>
-                    <td>{item.total_incidencias}</td>
+            <div className="table-wrap gestion-table-wrap">
+              <table className="gestion-table">
+                <thead>
+                  <tr>
+                    <th>Equipo</th>
+                    <th>Tipo</th>
+                    <th>Laboratorio</th>
+                    <th>Incidencias</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {reporte.incidenciasEquipos.map((item) => (
+                    <tr key={item.equipo_id}>
+                      <td><strong>{item.equipo}</strong></td>
+                      <td>{item.tipo}</td>
+                      <td>{item.laboratorio}</td>
+                      <td>
+                        <span className="badge badge-warning">{item.total_incidencias}</span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </>
       )}
