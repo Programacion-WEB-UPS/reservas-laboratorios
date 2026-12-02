@@ -1,3 +1,4 @@
+import { dentroDelHorarioUniversidad, mensajeHorarioUniversidad } from '../../shared/horarioUniversidad.mjs';
 import { Router } from 'express';
 import { requireSession, requireRole } from '../middleware/authMiddleware.js';
 import { findLaboratorioById } from '../repositories/laboratorioRepository.js';
@@ -17,6 +18,9 @@ function validarHorario(req, res, next) {
   const horaValida = hora => typeof hora === 'string' && /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(hora);
   if (!horaValida(inicio) || !horaValida(fin) || inicio >= fin) {
     return res.status(400).json({ error: 'La hora de fin debe ser posterior a la de inicio.' });
+  }
+  if (tipo === 'franja_atencion' && !dentroDelHorarioUniversidad(inicio, fin)) {
+    return res.status(400).json({ error: mensajeHorarioUniversidad });
   }
   const fechaObj = new Date(fecha + 'T00:00:00Z');
   const fechaValida = typeof fecha === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(fecha)

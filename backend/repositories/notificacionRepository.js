@@ -48,3 +48,7 @@ export function avisarCambioIncidencia({
      VALUES (?, 'incidencia_actualizada', ?, ?)`
   ).run(usuarioId, titulo, mensaje);
 }
+export function contarNotificacionesNoLeidas(usuarioId) {
+  return db.prepare('SELECT COUNT(*) AS total FROM notificaciones WHERE usuario_id = ? AND leida = 0')
+    .get(usuarioId).total;
+}

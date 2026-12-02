@@ -1,9 +1,9 @@
 import { Router } from 'express';
 import { requireSession, requireRole } from '../middleware/authMiddleware.js';
-import { decidirSolicitud, guardarSolicitud, prepararReserva } from '../services/reservas.js';
+import { cancelarSolicitud, decidirSolicitud, guardarSolicitud, prepararReserva } from '../services/reservas.js';
 
 import {
-  buscarReservaPropia, cancelarReservaPropia, finalizarReservasVencidas, horaEcuador, listarReservasPropias, listarEquiposReservables, listarSolicitudesPendientes,
+  finalizarReservasVencidas, listarReservasPropias, listarEquiposReservables, listarSolicitudesPendientes,
 } from '../repositories/reservaRepository.js';
 
 export const reservaRoutes = Router();
@@ -46,11 +46,8 @@ reservaRoutes.get('/', (req, res) => {
 
 reservaRoutes.patch('/:id/cancelar', (req, res) => {
   const id = Number(req.params.id);
-  if (!Number.isSafeInteger(id) || id < 1 || !buscarReservaPropia(id, req.user.id)) {
-    return res.status(404).json({ error: 'Reserva no encontrada.' });
-  }
-  if (!cancelarReservaPropia(id, req.user.id, horaEcuador())) {
-    return res.status(409).json({ error: 'Solo puedes cancelar solicitudes pendientes o aprobadas antes de que empiecen.' });
-  }
-  res.json(buscarReservaPropia(id, req.user.id));
+  if (!Number.isSafeInteger(id) || id < 1) return res.status(404).json({ error: 'Reserva no encontrada.' });
+  const resultado = cancelarSolicitud(id, req.user.id);
+  if (resultado.error) return res.status(resultado.status).json({ error: resultado.error });
+  res.json(resultado.reserva);
 });

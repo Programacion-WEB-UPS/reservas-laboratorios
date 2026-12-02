@@ -12,19 +12,23 @@ const estilosEstado = {
   Bloqueada: { item: 'bloqueada', badge: 'badge-blocked' },
 };
 
-export default function CalendarioPanel() {
+export default function CalendarioPanel({ laboratorioId, revision = 0 } = {}) {
   const [laboratorios, setLaboratorios] = useState([]);
-  const [lab, setLab] = useState('');
+  const [laboratorioElegido, setLab] = useState('');
+  const lab = laboratorioId ?? laboratorioElegido;
   const [fecha, setFecha] = useState(() => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Guayaquil' }).format(new Date()));
   const [dias, setDias] = useState([]);
   const [error, setError] = useState('');
   const [cargando, setCargando] = useState(false);
 
   useEffect(() => {
+    if (laboratorioId !== undefined) return;
     getLaboratorios(localStorage.getItem('labreserva_token')).then(setLaboratorios).catch(err => setError(err.message));
-  }, []);
+  }, [laboratorioId]);
 
   useEffect(() => {
+    setDias([]);
+    setError('');
     if (!lab || !fecha) return;
     let vigente = true;
     setCargando(true);
@@ -33,7 +37,7 @@ export default function CalendarioPanel() {
       .catch(err => { if (vigente) setError(err.message); })
       .finally(() => { if (vigente) setCargando(false); });
     return () => { vigente = false; };
-  }, [lab, fecha]);
+  }, [lab, fecha, revision]);
 
   function cambiar(campo, valor) {
     setDias([]);
@@ -50,13 +54,13 @@ export default function CalendarioPanel() {
       </div>
 
       <div className="form-grid calendario-filtros">
-        <div className="field">
+        {laboratorioId === undefined && <div className="field">
           <label htmlFor="calendario-lab">Laboratorio</label>
           <select id="calendario-lab" value={lab} onChange={e => cambiar(setLab, e.target.value)}>
             <option value="">Selecciona un laboratorio</option>
             {laboratorios.map(l => <option key={l.id} value={l.id}>{l.nombre}</option>)}
           </select>
-        </div>
+        </div>}
 
         <div className="field">
           <label htmlFor="calendario-fecha">Fecha de la semana</label>

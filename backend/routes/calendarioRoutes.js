@@ -1,3 +1,4 @@
+import { dentroDelHorarioUniversidad, turnosUniversidad } from '../../shared/horarioUniversidad.mjs';
 import { Router } from 'express';
 import { requireSession } from '../middleware/authMiddleware.js';
 import { findLaboratorioById } from '../repositories/laboratorioRepository.js';
@@ -10,18 +11,22 @@ function fechaISO(fecha) {
 }
 
 function franjasDelDia(lab, horarios, reservas) {
-  const limites = [...new Set([...horarios, ...reservas].flatMap(h => [h.hora_inicio, h.hora_fin]))].sort();
+  const hayAtencion = horarios.some(h => h.tipo === 'franja_atencion');
+  const limites = [...horarios, ...reservas].flatMap(h => [h.hora_inicio, h.hora_fin]);
+  if (hayAtencion) limites.push(...turnosUniversidad.flatMap(turno => [turno.inicio, turno.fin]));
+  const horas = [...new Set(limites)].sort();
   const franjas = [];
 
   // Cada cambio de hora divide el día en tramos con un solo estado.
-  for (let i = 1; i < limites.length; i++) {
-    const inicio = limites[i - 1];
-    const fin = limites[i];
+  for (let i = 1; i < horas.length; i++) {
+    const inicio = horas[i - 1];
+    const fin = horas[i];
     const coincide = h => h.hora_inicio < fin && h.hora_fin > inicio;
     const bloqueos = horarios.filter(h => h.tipo === 'bloqueo' && coincide(h));
     const abierto = horarios.some(h => h.tipo === 'franja_atencion' && coincide(h));
     const ocupadas = reservas.filter(coincide);
-    if (!bloqueos.length && !abierto && !ocupadas.length) continue;
+    const pausa = inicio >= '13:00' && fin <= '14:00' && hayAtencion;
+    if (!bloqueos.length && !abierto && !ocupadas.length && !pausa) continue;
 
     let estado = 'Libre';
     let detalle = '';
@@ -33,6 +38,9 @@ function franjasDelDia(lab, horarios, reservas) {
       detalle = ocupadas.some(r => r.tipo_reserva === 'laboratorio_completo')
         ? 'Laboratorio completo'
         : ocupadas.length + ' de ' + lab.capacidad + ' puestos reservados';
+    } else if (!dentroDelHorarioUniversidad(inicio, fin)) {
+      estado = 'Bloqueada';
+      detalle = pausa ? 'Pausa de atención' : 'Fuera del horario de la universidad';
     }
     franjas.push({ inicio, fin, estado, detalle });
   }

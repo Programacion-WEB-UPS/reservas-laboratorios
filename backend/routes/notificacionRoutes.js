@@ -3,6 +3,7 @@ import { requireSession } from '../middleware/authMiddleware.js';
 import {
   listarNotificacionesPorUsuario,
   marcarNotificacionLeida,
+  contarNotificacionesNoLeidas,
 } from '../repositories/notificacionRepository.js';
 
 export const notificacionRoutes = Router();
@@ -11,6 +12,11 @@ notificacionRoutes.use(requireSession);
 
 notificacionRoutes.get('/', (req, res) => {
   res.json(listarNotificacionesPorUsuario(req.user.id));
+});
+
+notificacionRoutes.get('/no-leidas', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json({ total: contarNotificacionesNoLeidas(req.user.id) });
 });
 
 notificacionRoutes.patch('/:id/leida', (req, res) => {

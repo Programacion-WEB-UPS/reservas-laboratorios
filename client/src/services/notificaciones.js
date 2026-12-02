@@ -33,3 +33,9 @@ export async function marcarNotificacionComoLeida(id) {
 
   return data;
 }
+export async function contarMisNotificacionesNoLeidas(signal) {
+  const respuesta = await fetch('/api/notificaciones/no-leidas', { headers: getAuthHeaders(), signal });
+  if (!respuesta.ok) throw new Error('No se pudo consultar el contador.');
+  const datos = await respuesta.json();
+  return datos.total;
+}
