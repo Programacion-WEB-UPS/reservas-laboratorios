@@ -1,9 +1,10 @@
+import { dentroDelHorarioUniversidad, mensajeHorarioUniversidad } from '../../shared/horarioUniversidad.mjs';
 import { runTransaction } from '../db/database.js';
 import { findLaboratorioById } from '../repositories/laboratorioRepository.js';
 import { listarHorarios } from '../repositories/horarioRepository.js';
-import { consultarCruces, consultarEquipo, horaEcuador, insertarReserva, buscarSolicitud, guardarDecision } from '../repositories/reservaRepository.js';
+import { consultarCruces, consultarEquipo, horaEcuador, insertarReserva, buscarSolicitud, guardarDecision, buscarReservaPropia, cancelarReservaPropia } from '../repositories/reservaRepository.js';
 
-import { avisarDecision, avisarNuevaSolicitud } from '../repositories/notificacionReservaRepository.js';
+import { avisarCancelacionDocente, avisarDecision, avisarNuevaSolicitud } from '../repositories/notificacionReservaRepository.js';
 
 const formatoHora = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -16,6 +17,7 @@ export function prepararReserva(datos, usuario) {
     || !formatoHora.test(hora_inicio) || !formatoHora.test(hora_fin) || hora_inicio >= hora_fin) {
     return { error: 'Ingresa una fecha y un rango de horas válidos.' };
   }
+  if (!dentroDelHorarioUniversidad(hora_inicio, hora_fin)) return { error: mensajeHorarioUniversidad };
   if (!Number.isSafeInteger(laboratorio_id) || laboratorio_id < 1) {
     return { error: 'Selecciona un laboratorio válido.' };
   }
@@ -54,6 +56,7 @@ function hayCupo(reservas, inicio, capacidad) {
 }
 
 function comprobarDisponibilidad(r) {
+  if (!dentroDelHorarioUniversidad(r.inicio, r.fin)) return mensajeHorarioUniversidad;
   if (r.fecha + ' ' + r.inicio <= horaEcuador()) return 'Selecciona una franja que todavía no haya empezado.';
   const lab = findLaboratorioById(r.laboratorio);
   if (!lab || lab.estado !== 'disponible') return 'El laboratorio no está disponible.';
@@ -127,6 +130,26 @@ export function decidirSolicitud(id, estado, mensaje) {
     const reserva = guardarDecision(id, estado, mensaje);
     avisarDecision(reserva);
     resultado = { reserva };
+  });
+  return resultado;
+}
+
+export function cancelarSolicitud(id, usuario) {
+  let resultado;
+  runTransaction(() => {
+    const reserva = buscarReservaPropia(id, usuario);
+    if (!reserva) {
+      resultado = { status: 404, error: 'Reserva no encontrada.' };
+      return;
+    }
+    if (!cancelarReservaPropia(id, usuario, horaEcuador())) {
+      resultado = { status: 409, error: 'Solo puedes cancelar solicitudes pendientes o aprobadas antes de que empiecen.' };
+      return;
+    }
+    if (reserva.tipo_reserva === 'laboratorio_completo') {
+      avisarCancelacionDocente(reserva, findLaboratorioById(reserva.laboratorio_id).nombre);
+    }
+    resultado = { reserva: buscarReservaPropia(id, usuario) };
   });
   return resultado;
 }

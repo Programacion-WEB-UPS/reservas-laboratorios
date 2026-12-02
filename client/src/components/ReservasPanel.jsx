@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getLaboratorios } from '../services/api.js';
+import { turnosUniversidad } from '../../../shared/horarioUniversidad.mjs';
 import { consultarReservas } from '../services/reservas.js';
 
 const badgePorEstado = {
@@ -14,6 +15,8 @@ export default function ReservasPanel({ docente }) {
   const [equipos, setEquipos] = useState([]);
   const [reservas, setReservas] = useState([]);
   const [laboratorio, setLaboratorio] = useState('');
+  const [turno, setTurno] = useState(0);
+  const { inicio, fin } = turnosUniversidad[turno];
   const [ocupado, setOcupado] = useState(true);
   const [error, setError] = useState('');
   const [mensaje, setMensaje] = useState('');
@@ -44,6 +47,7 @@ export default function ReservasPanel({ docente }) {
       setMensaje('Reserva guardada. Estado: ' + reserva.estado);
       formulario.reset();
       setLaboratorio('');
+      setTurno(0);
       setReservas(await consultarReservas());
     } catch (err) {
       setError(err.message);
@@ -125,6 +129,12 @@ export default function ReservasPanel({ docente }) {
             )}
           </div>
 
+          <div className="field">
+            <label htmlFor="reserva-turno">Turno</label>
+            <select id="reserva-turno" value={turno} onChange={e => setTurno(Number(e.target.value))}>
+              {turnosUniversidad.map((t, i) => <option key={t.nombre} value={i}>{t.nombre} · {t.inicio}–{t.fin}</option>)}
+            </select>
+          </div>
           <div className="form-grid form-grid-time">
             <div className="field">
               <label htmlFor="reserva-fecha">Fecha</label>
@@ -133,12 +143,12 @@ export default function ReservasPanel({ docente }) {
 
             <div className="field">
               <label htmlFor="reserva-inicio">Desde</label>
-              <input id="reserva-inicio" type="time" name="hora_inicio" required />
+              <input id="reserva-inicio" key={"inicio-" + turno} type="time" name="hora_inicio" min={inicio} max={fin} required />
             </div>
 
             <div className="field">
               <label htmlFor="reserva-fin">Hasta</label>
-              <input id="reserva-fin" type="time" name="hora_fin" required />
+              <input id="reserva-fin" key={"fin-" + turno} type="time" name="hora_fin" min={inicio} max={fin} required />
             </div>
           </div>
 

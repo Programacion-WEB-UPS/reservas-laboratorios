@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { getLaboratorios } from '../services/api.js';
 import { consultarHorario } from '../services/horarios.js';
 
+import CalendarioPanel from './CalendarioPanel.jsx';
+
 const dias = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 const inicial = { tipo: 'franja_atencion', modo: 'semanal', dia: '1', fecha: '', inicio: '', fin: '', motivo: '' };
 
@@ -11,6 +13,7 @@ export default function HorariosPanel() {
   const [horarios, setHorarios] = useState([]);
   const [form, setForm] = useState(inicial);
   const [editando, setEditando] = useState(null);
+  const [revisionCalendario, setRevisionCalendario] = useState(0);
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState('');
 
@@ -47,6 +50,7 @@ export default function HorariosPanel() {
     try {
       await consultarHorario(lab, ruta, opciones);
       limpiar();
+      setRevisionCalendario(n => n + 1);
       setHorarios(await consultarHorario(lab, 'horarios'));
     } catch (err) {
       setError(err.message);
@@ -102,6 +106,7 @@ export default function HorariosPanel() {
 
       {lab && (
         <>
+          <CalendarioPanel laboratorioId={lab} revision={revisionCalendario} />
           <form className="gestion-form" onSubmit={guardar}>
             <fieldset className="form-fieldset" disabled={ocupado}>
               <legend>{editando === null ? 'Nuevo horario o bloqueo' : 'Editar horario o bloqueo'}</legend>
@@ -191,6 +196,7 @@ export default function HorariosPanel() {
                 )}
               </div>
 
+              {form.tipo === 'franja_atencion' && <p className="field-hint">07:00–13:00 y 14:00–22:00. Guarda una franja por turno.</p>}
               <div className="form-actions">
                 <button type="submit" className="btn-primary">
                   {editando === null ? 'Guardar horario' : 'Guardar cambios'}

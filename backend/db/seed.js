@@ -1,3 +1,4 @@
+import { turnosUniversidad } from '../../shared/horarioUniversidad.mjs';
 import bcrypt from 'bcryptjs';
 import { db, runTransaction } from './database.js';
 
@@ -23,7 +24,11 @@ runTransaction(() => {
 
   const horario = db.prepare('INSERT INTO horarios_bloqueos(laboratorio_id,tipo,dia_semana,fecha_especifica,hora_inicio,hora_fin,motivo) VALUES (?,?,?,?,?,?,?)');
   for (const id of labs) {
-    for (let dia = 1; dia <= 5; dia++) horario.run(id,'franja_atencion',dia,null,'08:00','17:00','Horario regular');
+    for (let dia = 1; dia <= 5; dia++) {
+      for (const turno of turnosUniversidad) {
+        horario.run(id, 'franja_atencion', dia, null, turno.inicio, turno.fin, 'Horario regular');
+      }
+    }
   }
   const { futura, pasada } = db.prepare("SELECT date('now','-5 hours','+1 day','weekday 1') futura, date('now','-5 hours','-7 days','weekday 1','-7 days') pasada").get();
   horario.run(labs[1],'bloqueo',3,null,'10:00','12:00','Clase fija');

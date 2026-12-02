@@ -4,7 +4,7 @@ import {
   marcarNotificacionComoLeida,
 } from '../services/notificaciones.js';
 
-export default function NotificacionesPanel() {
+export default function NotificacionesPanel({ totalNoLeidas, alCambiarAvisos }) {
   const [notificaciones, setNotificaciones] = useState([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
@@ -25,7 +25,7 @@ export default function NotificacionesPanel() {
 
   useEffect(() => {
     cargarNotificaciones();
-  }, []);
+  }, [totalNoLeidas]);
 
   async function handleMarcarLeida(id) {
     setError('');
@@ -35,6 +35,7 @@ export default function NotificacionesPanel() {
       setNotificaciones((prev) =>
         prev.map((aviso) => (aviso.id === id ? actualizada : aviso))
       );
+      alCambiarAvisos();
     } catch (err) {
       setError(err.message);
     } finally {
@@ -85,7 +86,7 @@ export default function NotificacionesPanel() {
               <div className="aviso-header">
                 <strong>{aviso.titulo}</strong>
                 <span className={aviso.leida ? 'badge badge-neutral' : 'badge badge-info'}>
-                  {aviso.leida ? 'Leída' : 'Sin leer'}
+                  {aviso.leida ? 'Leído' : 'No leído'}
                 </span>
               </div>
 
@@ -98,7 +99,7 @@ export default function NotificacionesPanel() {
                     type="button"
                     className="btn-primary"
                     onClick={() => handleMarcarLeida(aviso.id)}
-                    disabled={marcandoId === aviso.id}
+                    disabled={marcandoId !== null || loading}
                   >
                     {marcandoId === aviso.id ? 'Guardando...' : 'Marcar como leída'}
                   </button>

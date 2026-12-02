@@ -1303,3 +1303,16 @@ tr:last-child td {
     width: 100%;
   }
 }
+.nav-aviso-contador {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.5rem;
+  min-height: 1.5rem;
+  padding: 0 0.3rem;
+  margin-inline-start: 0.45rem;
+  border-radius: 999px;
+  background: #b42318;
+  color: white;
+  font-size: 0.75rem;
+  font-weight: 700;
+}

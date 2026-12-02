@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import CalendarioPanel from './CalendarioPanel.jsx';
 import HorariosPanel from './HorariosPanel.jsx';
 import EquipoManagement from './EquipoManagement.jsx';
@@ -10,6 +10,8 @@ import IncidenciaManagement from './IncidenciaManagement.jsx';
 import ReservasPanel from './ReservasPanel.jsx';
 import SolicitudesPanel from './SolicitudesPanel.jsx';
 import NotificacionesPanel from './NotificacionesPanel.jsx';
+
+import { contarMisNotificacionesNoLeidas } from '../services/notificaciones.js';
 
 function RoleShell({
   roleClass,
@@ -24,6 +26,26 @@ function RoleShell({
   subtitle,
   children,
 }) {
+  const [noLeidas, setNoLeidas] = useState(0);
+  const [revisionAvisos, setRevisionAvisos] = useState(0);
+
+  useEffect(() => {
+    let peticion;
+    function actualizarContador() {
+      peticion?.abort();
+      peticion = new AbortController();
+      contarMisNotificacionesNoLeidas(peticion.signal).then(setNoLeidas).catch(() => {});
+    }
+    actualizarContador();
+    const intervalo = setInterval(actualizarContador, 10_000);
+    window.addEventListener('focus', actualizarContador);
+    return () => {
+      peticion?.abort();
+      clearInterval(intervalo);
+      window.removeEventListener('focus', actualizarContador);
+    };
+  }, [usuario.id, revisionAvisos, seccion]);
+
   return (
     <div className={`app-shell ${roleClass}`}>
       <aside className="app-sidebar">
@@ -44,6 +66,9 @@ function RoleShell({
               onClick={() => onSelect(item.id)}
             >
               {item.label}
+              {item.id === 'notificaciones' && noLeidas > 0 && (
+                <span className="nav-aviso-contador" aria-label={noLeidas + ' sin leer'}>{noLeidas}</span>
+              )}
             </button>
           ))}
         </nav>
@@ -72,7 +97,11 @@ function RoleShell({
             <p>{subtitle}</p>
           </div>
 
-          <div className="card panel-body">{children}</div>
+          <div className="card panel-body">
+            {seccion === 'notificaciones'
+              ? <NotificacionesPanel totalNoLeidas={noLeidas} alCambiarAvisos={() => setRevisionAvisos(n => n + 1)} />
+              : children}
+          </div>
         </main>
       </div>
     </div>
@@ -122,7 +151,6 @@ export function AdminPanel({ usuario, apiStatus, onLogout }) {
       {seccion === 'calendario' && <CalendarioPanel />}
       {seccion === 'reportes' && <ReportsPanel />}
       {seccion === 'incidencias' && <IncidenciaManagement />}
-      {seccion === 'notificaciones' && <NotificacionesPanel />}
     </RoleShell>
   );
 }
@@ -146,7 +174,6 @@ export function DocentePanel({ usuario, apiStatus, onLogout }) {
       {seccion === 'calendario' && <CalendarioPanel />}
       {seccion === 'reservas' && <ReservasPanel docente />}
       {seccion === 'incidencias' && <IncidenciaReportForm />}
-      {seccion === 'notificaciones' && <NotificacionesPanel />}
     </RoleShell>
   );
 }
@@ -170,7 +197,6 @@ export function EstudiantePanel({ usuario, apiStatus, onLogout }) {
       {seccion === 'calendario' && <CalendarioPanel />}
       {seccion === 'reservas' && <ReservasPanel docente={false} />}
       {seccion === 'incidencias' && <IncidenciaReportForm />}
-      {seccion === 'notificaciones' && <NotificacionesPanel />}
     </RoleShell>
   );
 }
