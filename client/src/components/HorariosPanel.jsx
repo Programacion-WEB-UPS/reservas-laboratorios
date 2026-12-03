@@ -1,21 +1,37 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getLaboratorios } from '../services/api.js';
 import { consultarHorario } from '../services/horarios.js';
 
 import CalendarioPanel from './CalendarioPanel.jsx';
 
+import { fechaHoraEcuador, hoyEcuador } from '../services/fechaEcuador.js';
+
 const dias = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 const inicial = { tipo: 'franja_atencion', modo: 'semanal', dia: '1', fecha: '', inicio: '', fin: '', motivo: '' };
 
-export default function HorariosPanel() {
+function bloqueoDesdeFranja(franja) {
+  return { ...inicial, tipo: 'bloqueo', modo: 'puntual', fecha: franja.fecha, inicio: franja.inicio, fin: franja.fin };
+}
+
+export default function HorariosPanel({ franjaInicial } = {}) {
   const [laboratorios, setLaboratorios] = useState([]);
-  const [lab, setLab] = useState('');
+  const [lab, setLab] = useState(franjaInicial?.laboratorio || '');
   const [horarios, setHorarios] = useState([]);
-  const [form, setForm] = useState(inicial);
+  const [form, setForm] = useState(() => franjaInicial ? bloqueoDesdeFranja(franjaInicial) : inicial);
   const [editando, setEditando] = useState(null);
   const [revisionCalendario, setRevisionCalendario] = useState(0);
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState('');
+  const motivoRef = useRef(null);
+  const grupos = Object.groupBy(horarios, h => h.fecha_especifica || dias[h.dia_semana - 1]);
+  const empiezaHoy = form.tipo === 'bloqueo' && form.modo === 'puntual' && form.fecha === hoyEcuador();
+
+  function gestionarFranja(franja) {
+    setEditando(null);
+    setForm(bloqueoDesdeFranja(franja));
+    setError('');
+    requestAnimationFrame(() => motivoRef.current?.focus());
+  }
 
   useEffect(() => {
     getLaboratorios(localStorage.getItem('labreserva_token')).then(setLaboratorios).catch(err => setError(err.message));
@@ -106,7 +122,8 @@ export default function HorariosPanel() {
 
       {lab && (
         <>
-          <CalendarioPanel laboratorioId={lab} revision={revisionCalendario} />
+          <CalendarioPanel laboratorioId={lab} fechaInicial={franjaInicial?.fecha} revision={revisionCalendario}
+            alElegirFranja={ocupado ? undefined : gestionarFranja} accion="Preparar bloqueo" />
           <form className="gestion-form" onSubmit={guardar}>
             <fieldset className="form-fieldset" disabled={ocupado}>
               <legend>{editando === null ? 'Nuevo horario o bloqueo' : 'Editar horario o bloqueo'}</legend>
@@ -137,6 +154,7 @@ export default function HorariosPanel() {
                       id="horario-fecha"
                       type="date"
                       name="fecha"
+                      min={hoyEcuador()}
                       value={form.fecha}
                       onChange={cambiar}
                       required
@@ -157,6 +175,7 @@ export default function HorariosPanel() {
                     id="horario-inicio"
                     type="time"
                     name="inicio"
+                    min={empiezaHoy ? fechaHoraEcuador().slice(11) : undefined}
                     value={form.inicio}
                     onChange={cambiar}
                     required
@@ -180,6 +199,7 @@ export default function HorariosPanel() {
                     <label htmlFor="horario-motivo">Motivo</label>
                     <input
                       id="horario-motivo"
+                      ref={motivoRef}
                       name="motivo"
                       list="motivos-bloqueo"
                       value={form.motivo}
@@ -231,10 +251,10 @@ export default function HorariosPanel() {
                     <th>Acciones</th>
                   </tr>
                 </thead>
-                <tbody>
-                  {horarios.map(h => (
+                {Object.entries(grupos).map(([dia, franjas]) => <tbody key={dia}>
+                  {franjas.map((h, indice) => (
                     <tr key={h.id}>
-                      <td><strong>{h.fecha_especifica || dias[h.dia_semana - 1]}</strong></td>
+                      {indice === 0 && <th scope="rowgroup" rowSpan={franjas.length}>{dia}</th>}
                       <td>{h.hora_inicio}–{h.hora_fin}</td>
                       <td>
                         <span className={h.tipo === 'bloqueo' ? 'badge badge-blocked' : 'badge badge-success'}>
@@ -268,7 +288,7 @@ export default function HorariosPanel() {
                       </td>
                     </tr>
                   ))}
-                </tbody>
+                </tbody>)}
               </table>
             </div>
           )}

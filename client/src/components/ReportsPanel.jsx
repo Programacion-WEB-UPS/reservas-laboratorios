@@ -1,23 +1,14 @@
 import { useEffect, useState } from 'react';
 import { getReports } from '../services/api.js';
 
+import { hoyEcuador } from '../services/fechaEcuador.js';
+
 const TOKEN_KEY = 'labreserva_token';
 
-function getCurrentMonthRange() {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const lastDay = String(new Date(year, now.getMonth() + 1, 0).getDate()).padStart(2, '0');
-  return {
-    desde: `${year}-${month}-01`,
-    hasta: `${year}-${month}-${lastDay}`,
-  };
-}
-
 export default function ReportsPanel() {
-  const defaultRange = getCurrentMonthRange();
-  const [desde, setDesde] = useState(defaultRange.desde);
-  const [hasta, setHasta] = useState(defaultRange.hasta);
+  const hoy = hoyEcuador();
+  const [desde, setDesde] = useState(hoy.slice(0, 7) + '-01');
+  const [hasta, setHasta] = useState(hoy);
   const [reporte, setReporte] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -65,6 +56,7 @@ export default function ReportsPanel() {
               <input
                 id="rep-desde"
                 type="date"
+                max={hasta && hasta < hoy ? hasta : hoy}
                 value={desde}
                 onChange={(e) => setDesde(e.target.value)}
                 required
@@ -76,6 +68,8 @@ export default function ReportsPanel() {
               <input
                 id="rep-hasta"
                 type="date"
+                min={desde || undefined}
+                max={hoy}
                 value={hasta}
                 onChange={(e) => setHasta(e.target.value)}
                 required
