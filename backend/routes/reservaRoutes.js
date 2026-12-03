@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { requireSession, requireRole } from '../middleware/authMiddleware.js';
-import { cancelarSolicitud, decidirSolicitud, guardarSolicitud, prepararReserva } from '../services/reservas.js';
+import { cancelarSolicitud, consultarEquiposParaFranja, decidirSolicitud, guardarSolicitud, prepararReserva } from '../services/reservas.js';
 
 import {
   finalizarReservasVencidas, listarReservasPropias, listarEquiposReservables, listarSolicitudesPendientes,
@@ -29,6 +29,15 @@ reservaRoutes.use(requireRole('Docente', 'Estudiante'));
 
 reservaRoutes.get('/equipos', requireRole('Estudiante'), (_req, res) => {
   res.json(listarEquiposReservables());
+});
+
+reservaRoutes.get('/equipos/disponibles', requireRole('Estudiante'), (req, res) => {
+  const resultado = consultarEquiposParaFranja({
+    ...req.query, laboratorio_id: Number(req.query.laboratorio_id),
+  }, req.user);
+  if (resultado.error) return res.status(resultado.status).json({ error: resultado.error });
+  res.set('Cache-Control', 'no-store');
+  res.json(resultado.equipos);
 });
 
 reservaRoutes.post('/', (req, res) => {

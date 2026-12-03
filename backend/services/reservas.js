@@ -2,14 +2,13 @@ import { dentroDelHorarioUniversidad, mensajeHorarioUniversidad } from '../../sh
 import { runTransaction } from '../db/database.js';
 import { findLaboratorioById } from '../repositories/laboratorioRepository.js';
 import { listarHorarios } from '../repositories/horarioRepository.js';
-import { consultarCruces, consultarEquipo, horaEcuador, insertarReserva, buscarSolicitud, guardarDecision, buscarReservaPropia, cancelarReservaPropia } from '../repositories/reservaRepository.js';
+import { consultarCruces, consultarEquipo, horaEcuador, insertarReserva, buscarSolicitud, guardarDecision, buscarReservaPropia, cancelarReservaPropia, listarEquiposDelLaboratorio } from '../repositories/reservaRepository.js';
 
 import { avisarCancelacionDocente, avisarDecision, avisarNuevaSolicitud } from '../repositories/notificacionReservaRepository.js';
 
 const formatoHora = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-export function prepararReserva(datos, usuario) {
-  const { laboratorio_id, equipo_id, fecha, hora_inicio, hora_fin, asignatura, motivo } = datos;
+function prepararFranja({ laboratorio_id, fecha, hora_inicio, hora_fin }) {
   const dia = new Date(typeof fecha === 'string' ? fecha + 'T00:00:00Z' : NaN);
   if (typeof fecha !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(fecha)
     || Number.isNaN(dia.getTime()) || dia.toISOString().slice(0, 10) !== fecha
@@ -21,6 +20,15 @@ export function prepararReserva(datos, usuario) {
   if (!Number.isSafeInteger(laboratorio_id) || laboratorio_id < 1) {
     return { error: 'Selecciona un laboratorio válido.' };
   }
+  return { franja: {
+    laboratorio: laboratorio_id, fecha, inicio: hora_inicio, fin: hora_fin, dia: dia.getUTCDay() || 7,
+  } };
+}
+
+export function prepararReserva(datos, usuario) {
+  const { error, franja } = prepararFranja(datos);
+  if (error) return { error };
+  const { equipo_id, asignatura, motivo } = datos;
   const docente = usuario.rol === 'Docente';
   if (docente && (typeof asignatura !== 'string' || !asignatura.trim() || typeof motivo !== 'string' || !motivo.trim())) {
     return { error: 'Ingresa la asignatura y el motivo de la solicitud.' };
@@ -30,9 +38,8 @@ export function prepararReserva(datos, usuario) {
   }
 
   return { reserva: {
-    usuario: usuario.id, laboratorio: laboratorio_id, equipo: docente ? null : equipo_id,
+    ...franja, usuario: usuario.id, equipo: docente ? null : equipo_id,
     tipo: docente ? 'laboratorio_completo' : 'equipo', estado: docente ? 'Pendiente' : 'Aprobada',
-    fecha, inicio: hora_inicio, fin: hora_fin, dia: dia.getUTCDay() || 7,
     asignatura: docente ? asignatura.trim() : null, motivo: docente ? motivo.trim() : null,
   } };
 }
@@ -55,7 +62,7 @@ function hayCupo(reservas, inicio, capacidad) {
   return horas.every(hora => reservas.filter(r => r.hora_inicio <= hora && r.hora_fin > hora).length < capacidad);
 }
 
-function comprobarDisponibilidad(r) {
+function comprobarDisponibilidad(r, revisarEquipo = true) {
   if (!dentroDelHorarioUniversidad(r.inicio, r.fin)) return mensajeHorarioUniversidad;
   if (r.fecha + ' ' + r.inicio <= horaEcuador()) return 'Selecciona una franja que todavía no haya empezado.';
   const lab = findLaboratorioById(r.laboratorio);
@@ -78,13 +85,31 @@ function comprobarDisponibilidad(r) {
   }
 
   if (r.tipo === 'equipo') {
-    const equipo = consultarEquipo(r.equipo, r.laboratorio);
-    if (!equipo || equipo.estado !== 'operativo') return 'El equipo no pertenece al laboratorio o no está operativo.';
-    if (aprobadas.some(c => c.equipo_id === r.equipo)) return 'El equipo ya está reservado en esa franja.';
+    if (revisarEquipo) {
+      const equipo = consultarEquipo(r.equipo, r.laboratorio);
+      if (!equipo || equipo.estado !== 'operativo') return 'El equipo no pertenece al laboratorio o no está operativo.';
+      if (aprobadas.some(c => c.equipo_id === r.equipo)) return 'El equipo ya está reservado en esa franja.';
+    }
     if (!hayCupo(aprobadas, r.inicio, lab.capacidad)) return 'No quedan cupos en esa franja.';
   }
 
   return null;
+}
+
+export function consultarEquiposParaFranja(datos, usuario) {
+  const { error, franja } = prepararFranja(datos);
+  if (error) return { error, status: 400 };
+  const reserva = { ...franja, usuario: usuario.id, tipo: 'equipo' };
+  const conflicto = comprobarDisponibilidad(reserva, false);
+  if (conflicto) return { error: conflicto, status: 409 };
+
+  const ocupados = new Set(consultarCruces(reserva)
+    .filter(c => c.estado === 'Aprobada' && c.laboratorio_id === franja.laboratorio)
+    .map(c => c.equipo_id));
+  return { equipos: listarEquiposDelLaboratorio(franja.laboratorio).map(equipo => ({
+    ...equipo,
+    disponible: equipo.estado === 'operativo' && !ocupados.has(equipo.id),
+  })) };
 }
 
 export function guardarSolicitud(reserva) {

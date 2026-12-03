@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { getLaboratorios } from '../services/api.js';
 import { turnosUniversidad } from '../../../shared/horarioUniversidad.mjs';
 import { consultarReservas } from '../services/reservas.js';
+import { consultarHorario } from '../services/horarios.js';
+import { CalendarioSemana } from './CalendarioPanel.jsx';
 
 const badgePorEstado = {
   Aprobada: 'badge-success',
@@ -10,47 +12,109 @@ const badgePorEstado = {
   Cancelada: 'badge-neutral',
 };
 
+const hoyEcuador = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Guayaquil' }).format(new Date());
+const pasos = ['Laboratorio y fecha', 'Horario', 'Equipo'];
+
 export default function ReservasPanel({ docente }) {
   const [laboratorios, setLaboratorios] = useState([]);
-  const [equipos, setEquipos] = useState([]);
   const [reservas, setReservas] = useState([]);
   const [laboratorio, setLaboratorio] = useState('');
+  const [fecha, setFecha] = useState('');
   const [turno, setTurno] = useState(0);
-  const { inicio, fin } = turnosUniversidad[turno];
+  const [desde, setDesde] = useState('');
+  const [hasta, setHasta] = useState('');
+  const [paso, setPaso] = useState(0);
+  const [equipos, setEquipos] = useState([]);
+  const [equipoId, setEquipoId] = useState(null);
+  const [agenda, setAgenda] = useState(null);
+  const [revision, setRevision] = useState(0);
   const [ocupado, setOcupado] = useState(true);
   const [error, setError] = useState('');
   const [mensaje, setMensaje] = useState('');
 
+  const { inicio, fin } = turnosUniversidad[turno];
+  const claveAgenda = laboratorio + ':' + fecha + ':' + revision;
+  const agendaActual = agenda?.clave === claveAgenda ? agenda : null;
+  const dias = agendaActual?.dias ?? [];
+  const dia = dias.find(d => d.fecha === fecha);
+  const nombreLaboratorio = laboratorios.find(lab => String(lab.id) === laboratorio)?.nombre;
+
   useEffect(() => {
     const token = localStorage.getItem('labreserva_token');
-    Promise.all([getLaboratorios(token), consultarReservas(), docente ? [] : consultarReservas('/equipos')])
-      .then(([labs, historial, equiposDisponibles]) => {
+    Promise.all([getLaboratorios(token), consultarReservas()])
+      .then(([labs, historial]) => {
         setLaboratorios(labs.filter(lab => lab.estado === 'disponible'));
         setReservas(historial);
-        setEquipos(equiposDisponibles);
       })
       .catch(err => setError(err.message))
       .finally(() => setOcupado(false));
-  }, [docente]);
+  }, []);
+
+  useEffect(() => {
+    if (!laboratorio || !fecha) return;
+    let vigente = true;
+    consultarHorario(laboratorio, 'calendario?' + new URLSearchParams({ fecha }))
+      .then(lista => { if (vigente) setAgenda({ clave: claveAgenda, dias: lista }); })
+      .catch(err => { if (vigente) setAgenda({ clave: claveAgenda, error: err.message }); });
+    return () => { vigente = false; };
+  }, [laboratorio, fecha, claveAgenda]);
+
+  function cambiarLugar(campo, valor) {
+    campo(valor);
+    setDesde('');
+    setHasta('');
+    setEquipoId(null);
+    setError('');
+    setMensaje('');
+  }
+
+  function datosFranja() {
+    return { laboratorio_id: Number(laboratorio), fecha, hora_inicio: desde, hora_fin: hasta };
+  }
 
   async function guardar(evento) {
     evento.preventDefault();
     const formulario = evento.currentTarget;
-    const datos = Object.fromEntries(new FormData(formulario));
-    datos.laboratorio_id = Number(laboratorio);
-    if (!docente) datos.equipo_id = Number(datos.equipo_id);
+    if (!docente && paso === 0) {
+      setPaso(1);
+      return;
+    }
+    if (desde >= hasta) {
+      setError('La hora final debe ser posterior a la inicial.');
+      return;
+    }
+
     setOcupado(true);
     setError('');
     setMensaje('');
     try {
-      const reserva = await consultarReservas('', 'POST', datos);
+      const franja = datosFranja();
+      if (!docente && paso === 1) {
+        const consulta = new URLSearchParams(franja);
+        setEquipos(await consultarReservas('/equipos/disponibles?' + consulta));
+        setEquipoId(null);
+        setPaso(2);
+        return;
+      }
+      const detalle = docente ? Object.fromEntries(new FormData(formulario)) : { equipo_id: equipoId };
+      const reserva = await consultarReservas('', 'POST', { ...franja, ...detalle });
       setMensaje('Reserva guardada. Estado: ' + reserva.estado);
       formulario.reset();
       setLaboratorio('');
+      setFecha('');
+      setDesde('');
+      setHasta('');
+      setEquipoId(null);
+      setPaso(0);
       setTurno(0);
       setReservas(await consultarReservas());
     } catch (err) {
       setError(err.message);
+      if (!docente && paso === 2) {
+        setEquipoId(null);
+        setRevision(n => n + 1);
+        setPaso(1);
+      }
     } finally {
       setOcupado(false);
     }
@@ -64,6 +128,7 @@ export default function ReservasPanel({ docente }) {
     try {
       await consultarReservas('/' + id + '/cancelar', 'PATCH');
       setMensaje('Reserva cancelada.');
+      setRevision(n => n + 1);
       setReservas(await consultarReservas());
     } catch (err) {
       setError(err.message);
@@ -72,131 +137,126 @@ export default function ReservasPanel({ docente }) {
     }
   }
 
-  const opciones = equipos.filter(equipo => String(equipo.laboratorio_id) === laboratorio);
-
+  const mostrarHorario = docente || paso === 1;
   return (
     <section className="panel-section">
       <div className="section-heading">
         <h3>{docente ? 'Solicitar un laboratorio' : 'Reservar un equipo'}</h3>
-        <p>
-          {docente
-            ? 'Completa los datos de tu clase o práctica para enviar la solicitud a Administración.'
-            : 'Selecciona un laboratorio disponible y un equipo operativo dentro del horario de atención.'}
-        </p>
       </div>
+
+      {!docente && <ol className="reserva-pasos" aria-label="Pasos de la reserva">
+        {pasos.map((nombre, i) => <li key={nombre} aria-current={paso === i ? 'step' : undefined}>{nombre}</li>)}
+      </ol>}
 
       {error && <p role="alert">{error}</p>}
       {mensaje && <p role="status">{mensaje}</p>}
 
       <form className="reserva-form" onSubmit={guardar}>
         <fieldset className="form-fieldset" disabled={ocupado}>
-          <legend>Datos de la reserva</legend>
-
-          <div className="form-grid">
+          <legend>{docente ? 'Datos de la solicitud' : pasos[paso]}</legend>
+          {(docente || paso === 0) && <div className="form-grid">
             <div className="field">
               <label htmlFor="reserva-lab">Laboratorio</label>
-              <select
-                id="reserva-lab"
-                required
-                value={laboratorio}
-                onChange={e => setLaboratorio(e.target.value)}
-              >
+              <select id="reserva-lab" required value={laboratorio} onChange={e => cambiarLugar(setLaboratorio, e.target.value)}>
                 <option value="">Selecciona un laboratorio</option>
-                {laboratorios.map(lab => (
-                  <option key={lab.id} value={lab.id}>{lab.nombre}</option>
-                ))}
+                {laboratorios.map(lab => <option key={lab.id} value={lab.id}>{lab.nombre}</option>)}
               </select>
             </div>
-
-            {!docente && (
-              <div className="field">
-                <label htmlFor="reserva-equipo">Equipo</label>
-                <select
-                  key={laboratorio}
-                  id="reserva-equipo"
-                  name="equipo_id"
-                  required
-                  disabled={!opciones.length}
-                >
-                  <option value="">Selecciona un equipo</option>
-                  {opciones.map(equipo => (
-                    <option key={equipo.id} value={equipo.id}>
-                      {equipo.codigo} · {equipo.tipo}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-          </div>
-
-          <div className="field">
-            <label htmlFor="reserva-turno">Turno</label>
-            <select id="reserva-turno" value={turno} onChange={e => setTurno(Number(e.target.value))}>
-              {turnosUniversidad.map((t, i) => <option key={t.nombre} value={i}>{t.nombre} · {t.inicio}–{t.fin}</option>)}
-            </select>
-          </div>
-          <div className="form-grid form-grid-time">
             <div className="field">
               <label htmlFor="reserva-fecha">Fecha</label>
-              <input id="reserva-fecha" type="date" name="fecha" required />
+              <input id="reserva-fecha" type="date" min={hoyEcuador()} value={fecha}
+                onChange={e => cambiarLugar(setFecha, e.target.value)} required />
             </div>
+          </div>}
 
-            <div className="field">
-              <label htmlFor="reserva-inicio">Desde</label>
-              <input id="reserva-inicio" key={"inicio-" + turno} type="time" name="hora_inicio" min={inicio} max={fin} required />
-            </div>
+          {!docente && paso > 0 && <p className="reserva-resumen">
+            <strong>{nombreLaboratorio}</strong> · {fecha}{paso === 2 && ' · ' + desde + '–' + hasta}
+          </p>}
 
-            <div className="field">
-              <label htmlFor="reserva-fin">Hasta</label>
-              <input id="reserva-fin" key={"fin-" + turno} type="time" name="hora_fin" min={inicio} max={fin} required />
-            </div>
-          </div>
+          {laboratorio && fecha && <>
+            {agendaActual?.error && <p role="alert">{agendaActual.error}</p>}
+            {!agendaActual && <p role="status">Consultando el horario del laboratorio…</p>}
+            {dia && (docente || paso < 2) && <section className="reserva-horario-dia">
+              <h4>Horario del día elegido · {fecha}</h4>
+              {dia.franjas.length ? <ul>{dia.franjas.map(franja => <li key={franja.inicio}>
+                <strong>{franja.inicio}–{franja.fin}</strong> · {franja.estado}
+                {franja.detalle && ' · ' + franja.detalle}
+              </li>)}</ul> : <p>Sin atención programada para este día.</p>}
+            </section>}
+          </>}
 
-          <p className="field-hint">Horario de Ecuador continental.</p>
-
-          {docente && (
-            <div className="form-stack">
+          {mostrarHorario && laboratorio && fecha && <>
+            <div className="form-grid form-grid-time">
               <div className="field">
-                <label htmlFor="reserva-asignatura">Asignatura</label>
-                <input
-                  id="reserva-asignatura"
-                  name="asignatura"
-                  placeholder="Ej. Programación Web"
-                  required
-                />
+                <label htmlFor="reserva-turno">Turno</label>
+                <select id="reserva-turno" value={turno} onChange={e => {
+                  setTurno(Number(e.target.value));
+                  setDesde('');
+                  setHasta('');
+                }}>
+                  {turnosUniversidad.map((t, i) => <option key={t.nombre} value={i}>{t.nombre} · {t.inicio}–{t.fin}</option>)}
+                </select>
               </div>
-
               <div className="field">
-                <label htmlFor="reserva-motivo">Motivo</label>
-                <textarea
-                  id="reserva-motivo"
-                  name="motivo"
-                  placeholder="Describe brevemente la práctica o actividad"
-                  required
-                />
+                <label htmlFor="reserva-inicio">Desde</label>
+                <input id="reserva-inicio" type="time" min={inicio} max={fin} value={desde}
+                  onChange={e => setDesde(e.target.value)} required />
+              </div>
+              <div className="field">
+                <label htmlFor="reserva-fin">Hasta</label>
+                <input id="reserva-fin" type="time" min={inicio} max={fin} value={hasta}
+                  onChange={e => setHasta(e.target.value)} required />
               </div>
             </div>
-          )}
+            <p className="field-hint">Horario de Ecuador continental.</p>
+          </>}
 
-          {!docente && laboratorio && !opciones.length && (
-            <p className="empty-state">Este laboratorio no tiene equipos operativos.</p>
-          )}
+          {docente && <div className="form-stack">
+            <div className="field">
+              <label htmlFor="reserva-asignatura">Asignatura</label>
+              <input id="reserva-asignatura" name="asignatura" required />
+            </div>
+            <div className="field">
+              <label htmlFor="reserva-motivo">Motivo</label>
+              <textarea id="reserva-motivo" name="motivo" required />
+            </div>
+          </div>}
+
+          {!docente && paso === 2 && <>
+            {!equipos.some(e => e.disponible) && <p className="empty-state">No hay equipos disponibles para esta franja.</p>}
+            <div className="reserva-equipos" role="group" aria-label="Equipos del laboratorio">
+              {equipos.map(equipo => <button key={equipo.id} type="button" className="btn-secondary reserva-equipo-opcion"
+                disabled={!equipo.disponible} aria-pressed={equipo.id === equipoId} onClick={() => setEquipoId(equipo.id)}>
+                <strong>{equipo.codigo}</strong>
+                <span>{equipo.tipo}</span>
+                <span>{equipo.disponible ? (equipo.id === equipoId ? 'Seleccionado' : 'Disponible')
+                  : (equipo.estado === 'operativo' ? 'Ocupado' : 'Fuera de servicio')}</span>
+              </button>)}
+            </div>
+          </>}
 
           <div className="form-actions">
-            <button
-              type="submit"
-              className="btn-primary"
-              disabled={!laboratorio || (!docente && !opciones.length)}
-            >
-              {docente ? 'Enviar solicitud' : 'Reservar equipo'}
+            {!docente && paso > 0 && <button type="button" className="btn-secondary" onClick={() => {
+              setPaso(paso - 1);
+              setEquipoId(null);
+              setError('');
+            }}>Volver</button>}
+            <button type="submit" className="btn-primary"
+              disabled={!laboratorio || !fecha || (paso === 2 && equipoId === null)}>
+              {docente ? 'Enviar solicitud' : ['Continuar', 'Ver equipos', 'Confirmar reserva'][paso]}
             </button>
           </div>
         </fieldset>
       </form>
 
+      {dias.length > 0 && (docente || paso > 0) && <section className="reserva-agenda">
+        <h4>Horario semanal de {nombreLaboratorio}</h4>
+        <CalendarioSemana dias={dias} fechaElegida={fecha} />
+      </section>}
+
       <hr />
 
-     <div className="section-heading">
+      <div className="section-heading">
         <h3>Mis reservas</h3>
         <p>Revisa el estado de tus solicitudes, horarios asignados y respuestas de Administración.</p>
       </div>

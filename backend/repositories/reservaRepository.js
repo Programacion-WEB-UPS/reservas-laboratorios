@@ -68,3 +68,8 @@ export function guardarDecision(id, estado, mensaje) {
     .run(estado, mensaje, id);
   return buscarSolicitud(id);
 }
+
+export function listarEquiposDelLaboratorio(laboratorio) {
+  return db.prepare('SELECT id, codigo, tipo, estado FROM equipos WHERE laboratorio_id = ? ORDER BY codigo')
+    .all(laboratorio);
+}
