@@ -68,12 +68,6 @@ export default function CalendarioPanel({ laboratorioId, revision = 0 } = {}) {
         </div>
       </div>
 
-      <div className="calendario-leyenda" aria-label="Leyenda de estados del calendario">
-        <span className="badge badge-success">Libre</span>
-        <span className="badge badge-info">Reservada</span>
-        <span className="badge badge-blocked">Bloqueada</span>
-      </div>
-
       {error && <p role="alert">{error}</p>}
       {cargando && <p role="status">Consultando semana…</p>}
 
@@ -81,9 +75,24 @@ export default function CalendarioPanel({ laboratorioId, revision = 0 } = {}) {
         <p className="empty-state">Selecciona un laboratorio para ver su calendario semanal.</p>
       )}
 
+      <CalendarioSemana dias={dias} />
+    </section>
+  );
+}
+
+export function CalendarioSemana({ dias, fechaElegida }) {
+  if (dias.length === 0) return null;
+  return (
+    <>
+      <div className="calendario-leyenda" aria-label="Leyenda de estados del calendario">
+        <span className="badge badge-success">Libre</span>
+        <span className="badge badge-info">Reservada</span>
+        <span className="badge badge-blocked">Bloqueada</span>
+      </div>
+
       <div className="calendario-semana">
         {dias.map(dia => (
-          <section className="calendario-dia" key={dia.fecha}>
+          <section className={'calendario-dia' + (dia.fecha === fechaElegida ? ' dia-elegido' : '')} key={dia.fecha}>
             <h4>{formatoDia.format(new Date(dia.fecha + 'T00:00:00Z'))}</h4>
             {dia.franjas.length ? (
               <ul className="calendario-franjas">
@@ -106,6 +115,6 @@ export default function CalendarioPanel({ laboratorioId, revision = 0 } = {}) {
           </section>
         ))}
       </div>
-    </section>
+    </>
   );
 }
