@@ -5,6 +5,8 @@ import { consultarReservas } from '../services/reservas.js';
 import { consultarHorario } from '../services/horarios.js';
 import { CalendarioSemana } from './CalendarioPanel.jsx';
 
+import { hoyEcuador } from '../services/fechaEcuador.js';
+
 const badgePorEstado = {
   Aprobada: 'badge-success',
   Pendiente: 'badge-warning',
@@ -12,18 +14,18 @@ const badgePorEstado = {
   Cancelada: 'badge-neutral',
 };
 
-const hoyEcuador = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Guayaquil' }).format(new Date());
+
 const pasos = ['Laboratorio y fecha', 'Horario', 'Equipo'];
 
-export default function ReservasPanel({ docente }) {
+export default function ReservasPanel({ docente, franjaInicial }) {
   const [laboratorios, setLaboratorios] = useState([]);
   const [reservas, setReservas] = useState([]);
-  const [laboratorio, setLaboratorio] = useState('');
-  const [fecha, setFecha] = useState('');
-  const [turno, setTurno] = useState(0);
-  const [desde, setDesde] = useState('');
-  const [hasta, setHasta] = useState('');
-  const [paso, setPaso] = useState(0);
+  const [laboratorio, setLaboratorio] = useState(franjaInicial?.laboratorio || '');
+  const [fecha, setFecha] = useState(franjaInicial?.fecha || '');
+  const [turno, setTurno] = useState(franjaInicial?.inicio >= turnosUniversidad[1].inicio ? 1 : 0);
+  const [desde, setDesde] = useState(franjaInicial?.inicio || '');
+  const [hasta, setHasta] = useState(franjaInicial?.fin || '');
+  const [paso, setPaso] = useState(!docente && franjaInicial ? 1 : 0);
   const [equipos, setEquipos] = useState([]);
   const [equipoId, setEquipoId] = useState(null);
   const [agenda, setAgenda] = useState(null);
@@ -66,6 +68,17 @@ export default function ReservasPanel({ docente }) {
     setEquipoId(null);
     setError('');
     setMensaje('');
+  }
+
+  function elegirFranja(fechaDia, franja) {
+    setFecha(fechaDia);
+    setTurno(franja.inicio >= turnosUniversidad[1].inicio ? 1 : 0);
+    setDesde(franja.inicio);
+    setHasta(franja.fin);
+    setEquipoId(null);
+    setError('');
+    if (!docente) setPaso(1);
+    document.getElementById('reserva-inicio')?.focus();
   }
 
   function datosFranja() {
@@ -251,7 +264,7 @@ export default function ReservasPanel({ docente }) {
 
       {dias.length > 0 && (docente || paso > 0) && <section className="reserva-agenda">
         <h4>Horario semanal de {nombreLaboratorio}</h4>
-        <CalendarioSemana dias={dias} fechaElegida={fecha} />
+        <CalendarioSemana dias={dias} fechaElegida={fecha} paraEstudiante={!docente} alElegirFranja={elegirFranja} />
       </section>}
 
       <hr />

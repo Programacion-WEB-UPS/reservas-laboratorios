@@ -1363,3 +1363,24 @@ tr:last-child td {
 }
 
 .reserva-agenda { margin-block: var(--space-5); }
+
+.calendario-dia.dia-pasado,
+.calendario-franja.franja-pasada {
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  border-color: var(--border-color);
+}
+
+.calendario-franja.franja-pasada .franja-hora {
+  color: var(--text-secondary);
+}
+
+.franja-accion {
+  margin-block-start: var(--space-2);
+  max-width: 100%;
+  white-space: normal;
+}
+
+.gestion-table th[scope="rowgroup"] {
+  vertical-align: top;
+}

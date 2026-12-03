@@ -5,21 +5,22 @@ import {
   getTopIncidentEquipment,
 } from '../repositories/reportRepository.js';
 
+import { horaEcuador } from '../repositories/reservaRepository.js';
+
 export const reportRoutes = Router();
 
-const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+function fechaValida(valor) {
+  if (typeof valor !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(valor)) return false;
+  const fecha = new Date(valor + 'T00:00:00Z');
+  return !Number.isNaN(fecha.getTime()) && fecha.toISOString().slice(0, 10) === valor;
+}
 
 reportRoutes.use(requireSession, requireRole('Administrador'));
 
 reportRoutes.get('/', (req, res) => {
   const { desde, hasta } = req.query;
 
-  if (
-    typeof desde !== 'string' ||
-    typeof hasta !== 'string' ||
-    !DATE_PATTERN.test(desde) ||
-    !DATE_PATTERN.test(hasta)
-  ) {
+  if (!fechaValida(desde) || !fechaValida(hasta)) {
     return res.status(400).json({
       error: 'Debes indicar fechas válidas en formato YYYY-MM-DD (desde y hasta).',
     });
@@ -29,6 +30,10 @@ reportRoutes.get('/', (req, res) => {
     return res.status(400).json({
       error: 'La fecha inicial (desde) no puede ser mayor que la fecha final (hasta).',
     });
+  }
+
+  if (hasta > horaEcuador().slice(0, 10)) {
+    return res.status(400).json({ error: 'Los reportes solo se pueden consultar hasta hoy.' });
   }
 
   const ocupacion = getLabOccupancy(desde, hasta);

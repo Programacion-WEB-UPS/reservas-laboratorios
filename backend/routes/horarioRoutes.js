@@ -2,7 +2,10 @@ import { dentroDelHorarioUniversidad, mensajeHorarioUniversidad } from '../../sh
 import { Router } from 'express';
 import { requireSession, requireRole } from '../middleware/authMiddleware.js';
 import { findLaboratorioById } from '../repositories/laboratorioRepository.js';
-import { listarHorarios, guardarHorario, eliminarHorario } from '../repositories/horarioRepository.js';
+import { listarHorarios, guardarHorario, eliminarHorario, hayHorarioSuperpuesto } from '../repositories/horarioRepository.js';
+
+import { runTransaction } from '../db/database.js';
+import { horaEcuador } from '../repositories/reservaRepository.js';
 
 export const horarioRoutes = Router({ mergeParams: true });
 horarioRoutes.use(requireSession, requireRole('Administrador'));
@@ -22,7 +25,7 @@ function validarHorario(req, res, next) {
   if (tipo === 'franja_atencion' && !dentroDelHorarioUniversidad(inicio, fin)) {
     return res.status(400).json({ error: mensajeHorarioUniversidad });
   }
-  const fechaObj = new Date(fecha + 'T00:00:00Z');
+  const fechaObj = new Date(typeof fecha === 'string' ? fecha + 'T00:00:00Z' : NaN);
   const fechaValida = typeof fecha === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(fecha)
     && !Number.isNaN(fechaObj.getTime()) && fechaObj.toISOString().slice(0, 10) === fecha;
   const diaValido = Number.isInteger(dia) && dia >= 1 && dia <= 7;
@@ -33,21 +36,31 @@ function validarHorario(req, res, next) {
   if (tipo === 'bloqueo' && (typeof motivo !== 'string' || !motivo.trim())) {
     return res.status(400).json({ error: 'Ingresa el motivo del bloqueo.' });
   }
+  if (fecha && fecha + ' ' + inicio <= horaEcuador()) {
+    return res.status(400).json({ error: 'El bloqueo puntual debe empezar en una fecha y hora futuras.' });
+  }
   req.horario = { tipo, dia, fecha, inicio, fin, motivo: tipo === 'bloqueo' ? motivo.trim() : null };
   next();
 }
 
 horarioRoutes.get('/', (req, res) => res.json(listarHorarios(req.laboratorio.id)));
-horarioRoutes.post('/', validarHorario, (req, res) => {
-  guardarHorario(null, req.laboratorio.id, req.horario);
-  res.status(201).json({ mensaje: 'Horario guardado.' });
-});
-horarioRoutes.put('/:id', validarHorario, (req, res) => {
-  if (!guardarHorario(req.params.id, req.laboratorio.id, req.horario)) {
-    return res.status(404).json({ error: 'Horario no encontrado.' });
-  }
+function registrarHorario(req, res) {
+  const id = req.params.id ? Number(req.params.id) : null;
+  const lab = req.laboratorio.id;
+  let conflicto;
+  let guardado;
+  runTransaction(() => {
+    conflicto = hayHorarioSuperpuesto(id, lab, req.horario);
+    if (!conflicto) guardado = guardarHorario(id, lab, req.horario);
+  });
+  if (conflicto) return res.status(409).json({ error: 'Ya hay un horario de ese tipo que se cruza con la franja. Edita el existente o elige otras horas.' });
+  if (!guardado) return res.status(404).json({ error: 'Horario no encontrado.' });
+  if (id === null) return res.status(201).json({ mensaje: 'Horario guardado.' });
   res.sendStatus(204);
-});
+}
+
+horarioRoutes.post('/', validarHorario, registrarHorario);
+horarioRoutes.put('/:id', validarHorario, registrarHorario);
 horarioRoutes.delete('/:id', (req, res) => {
   if (!eliminarHorario(req.params.id, req.laboratorio.id)) {
     return res.status(404).json({ error: 'Horario no encontrado.' });

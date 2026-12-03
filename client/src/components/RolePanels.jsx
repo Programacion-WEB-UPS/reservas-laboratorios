@@ -127,8 +127,26 @@ const USER_NAV = [
   { id: 'notificaciones', label: 'Notificaciones' },
 ];
 
+function usarSeccion(rol, usuarioId, opciones, inicial) {
+  const clave = 'labreserva_seccion:' + rol + ':' + usuarioId;
+  const [seccion, cambiarSeccion] = useState(() => {
+    const anterior = sessionStorage.getItem(clave);
+    return opciones.some(opcion => opcion.id === anterior) ? anterior : inicial;
+  });
+  function setSeccion(valor) {
+    sessionStorage.setItem(clave, valor);
+    cambiarSeccion(valor);
+  }
+  return [seccion, setSeccion];
+}
+
 export function AdminPanel({ usuario, apiStatus, onLogout }) {
-  const [seccion, setSeccion] = useState('usuarios');
+  const [seccion, setSeccion] = usarSeccion('admin', usuario.id, ADMIN_NAV, 'usuarios');
+  const [franja, setFranja] = useState(null);
+  function gestionarFranja(datos) {
+    setFranja(datos);
+    setSeccion('horarios');
+  }
 
   return (
     <RoleShell
@@ -139,7 +157,7 @@ export function AdminPanel({ usuario, apiStatus, onLogout }) {
       onLogout={onLogout}
       navItems={ADMIN_NAV}
       seccion={seccion}
-      onSelect={setSeccion}
+      onSelect={valor => { setFranja(null); setSeccion(valor); }}
       title="Panel de Administrador"
       subtitle={`Bienvenido, ${usuario.nombre} (${usuario.correo}).`}
     >
@@ -147,8 +165,8 @@ export function AdminPanel({ usuario, apiStatus, onLogout }) {
       {seccion === 'usuarios' && <UserManagement currentUserId={usuario.id} />}
       {seccion === 'laboratorios' && <LaboratorioManagement />}
       {seccion === 'equipos' && <EquipoManagement />}
-      {seccion === 'horarios' && <HorariosPanel />}
-      {seccion === 'calendario' && <CalendarioPanel />}
+      {seccion === 'horarios' && <HorariosPanel franjaInicial={franja} />}
+      {seccion === 'calendario' && <CalendarioPanel alElegirFranja={gestionarFranja} accion="Gestionar franja" />}
       {seccion === 'reportes' && <ReportsPanel />}
       {seccion === 'incidencias' && <IncidenciaManagement />}
     </RoleShell>
@@ -156,7 +174,12 @@ export function AdminPanel({ usuario, apiStatus, onLogout }) {
 }
 
 export function DocentePanel({ usuario, apiStatus, onLogout }) {
-  const [seccion, setSeccion] = useState('calendario');
+  const [seccion, setSeccion] = usarSeccion('docente', usuario.id, USER_NAV, 'calendario');
+  const [franja, setFranja] = useState(null);
+  function reservarFranja(datos) {
+    setFranja(datos);
+    setSeccion('reservas');
+  }
 
   return (
     <RoleShell
@@ -167,19 +190,24 @@ export function DocentePanel({ usuario, apiStatus, onLogout }) {
       onLogout={onLogout}
       navItems={USER_NAV}
       seccion={seccion}
-      onSelect={setSeccion}
+      onSelect={valor => { setFranja(null); setSeccion(valor); }}
       title="Agenda de laboratorios"
       subtitle={`Bienvenido, ${usuario.nombre}. Reserva laboratorios completos para tus clases y prácticas.`}
     >
-      {seccion === 'calendario' && <CalendarioPanel />}
-      {seccion === 'reservas' && <ReservasPanel docente />}
+      {seccion === 'calendario' && <CalendarioPanel alElegirFranja={reservarFranja} />}
+      {seccion === 'reservas' && <ReservasPanel docente franjaInicial={franja} />}
       {seccion === 'incidencias' && <IncidenciaReportForm />}
     </RoleShell>
   );
 }
 
 export function EstudiantePanel({ usuario, apiStatus, onLogout }) {
-  const [seccion, setSeccion] = useState('calendario');
+  const [seccion, setSeccion] = usarSeccion('estudiante', usuario.id, USER_NAV, 'calendario');
+  const [franja, setFranja] = useState(null);
+  function reservarFranja(datos) {
+    setFranja(datos);
+    setSeccion('reservas');
+  }
 
   return (
     <RoleShell
@@ -190,12 +218,12 @@ export function EstudiantePanel({ usuario, apiStatus, onLogout }) {
       onLogout={onLogout}
       navItems={USER_NAV}
       seccion={seccion}
-      onSelect={setSeccion}
+      onSelect={valor => { setFranja(null); setSeccion(valor); }}
       title="Agenda de laboratorios"
       subtitle={`Bienvenido, ${usuario.nombre}. Elige una franja libre y reserva un equipo operativo.`}
     >
-      {seccion === 'calendario' && <CalendarioPanel />}
-      {seccion === 'reservas' && <ReservasPanel docente={false} />}
+      {seccion === 'calendario' && <CalendarioPanel alElegirFranja={reservarFranja} paraEstudiante />}
+      {seccion === 'reservas' && <ReservasPanel docente={false} franjaInicial={franja} />}
       {seccion === 'incidencias' && <IncidenciaReportForm />}
     </RoleShell>
   );
