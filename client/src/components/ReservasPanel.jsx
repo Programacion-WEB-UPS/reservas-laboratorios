@@ -4,7 +4,6 @@ import { turnosUniversidad } from '../../../shared/horarioUniversidad.mjs';
 import { consultarReservas } from '../services/reservas.js';
 import { consultarHorario } from '../services/horarios.js';
 import { CalendarioSemana } from './CalendarioPanel.jsx';
-
 import { hoyEcuador } from '../services/fechaEcuador.js';
 
 const badgePorEstado = {
@@ -16,12 +15,93 @@ const badgePorEstado = {
 
 const pasos = ['Laboratorio y fecha', 'Horario', 'Equipo'];
 
+function turnoParaHora(hora) {
+  return hora && hora >= turnosUniversidad[1].inicio ? 1 : 0;
+}
+
+function horaActualEcuador() {
+  return new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'America/Guayaquil',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(new Date());
+}
+
+function obtenerTramosTurno(dia, turnoInfo) {
+  if (!dia) return [{ inicio: turnoInfo.inicio, fin: turnoInfo.fin }];
+  return dia.franjas
+    .filter(f => f.estado !== 'Bloqueada')
+    .map(f => ({
+      inicio: f.inicio > turnoInfo.inicio ? f.inicio : turnoInfo.inicio,
+      fin: f.fin < turnoInfo.fin ? f.fin : turnoInfo.fin,
+    }))
+    .filter(t => t.inicio < t.fin);
+}
+
+function generarOpcionesHoras(tramos, limiteInferior) {
+  const horas = new Set();
+  for (const tramo of tramos) {
+    const inicioEfectivo = limiteInferior && limiteInferior > tramo.inicio ? limiteInferior : tramo.inicio;
+    if (inicioEfectivo >= tramo.fin) continue;
+    horas.add(inicioEfectivo);
+    const [hIni, mIni] = inicioEfectivo.split(':').map(Number);
+    const [hFin, mFin] = tramo.fin.split(':').map(Number);
+    let minutos = Math.ceil((hIni * 60 + mIni + 1) / 30) * 30;
+    const finMinutos = hFin * 60 + mFin;
+    while (minutos < finMinutos) {
+      const hh = String(Math.floor(minutos / 60)).padStart(2, '0');
+      const mm = String(minutos % 60).padStart(2, '0');
+      horas.add(`${hh}:${mm}`);
+      minutos += 30;
+    }
+    horas.add(tramo.fin);
+  }
+  return Array.from(horas).sort();
+}
+
+function validarRangoTurno(desde, hasta, turno, minHora, maxHora, hayTramos) {
+  const turnoInfo = turnosUniversidad[turno];
+  if (!hayTramos) {
+    const otroTurno = turnosUniversidad[turno === 0 ? 1 : 0].nombre;
+    return `Este laboratorio no tiene atención disponible en el turno ${turnoInfo.nombre} para esta fecha. Prueba cambiar al turno ${otroTurno} o elegir otra fecha.`;
+  }
+  if (!desde && !hasta) return '';
+
+  if (turno === 0) {
+    if ((desde && desde >= turnosUniversidad[1].inicio) || (hasta && hasta > turnosUniversidad[0].fin)) {
+      return `La reserva de mañana debe terminar a las ${maxHora} como máximo. Para reservar desde las ${turnosUniversidad[1].inicio}, cambia al turno Tarde.`;
+    }
+    if (desde && desde < minHora) {
+      return `En el turno Mañana este laboratorio atiende desde las ${minHora}.`;
+    }
+    if (hasta && hasta > maxHora) {
+      return `En el turno Mañana este laboratorio atiende hasta las ${maxHora} como máximo.`;
+    }
+  } else {
+    if ((desde && desde < turnosUniversidad[1].inicio) || (hasta && hasta <= turnosUniversidad[0].fin)) {
+      return `La reserva de tarde debe empezar desde las ${minHora}. Para reservar antes de las ${turnosUniversidad[0].fin}, cambia al turno Mañana.`;
+    }
+    if (desde && desde < minHora) {
+      return `En el turno Tarde este laboratorio atiende desde las ${minHora}.`;
+    }
+    if (hasta && hasta > maxHora) {
+      return `En el turno Tarde este laboratorio cierra a las ${maxHora} en esta fecha.`;
+    }
+  }
+
+  if (desde && hasta && desde >= hasta) {
+    return 'La hora final debe ser posterior a la inicial.';
+  }
+  return '';
+}
+
 export default function ReservasPanel({ docente, franjaInicial }) {
   const [laboratorios, setLaboratorios] = useState([]);
   const [reservas, setReservas] = useState([]);
   const [laboratorio, setLaboratorio] = useState(franjaInicial?.laboratorio || '');
   const [fecha, setFecha] = useState(franjaInicial?.fecha || '');
-  const [turno, setTurno] = useState(franjaInicial?.inicio >= turnosUniversidad[1].inicio ? 1 : 0);
+  const [turno, setTurno] = useState(turnoParaHora(franjaInicial?.inicio));
   const [desde, setDesde] = useState(franjaInicial?.inicio || '');
   const [hasta, setHasta] = useState(franjaInicial?.fin || '');
   const [paso, setPaso] = useState(!docente && franjaInicial ? 1 : 0);
@@ -33,12 +113,28 @@ export default function ReservasPanel({ docente, franjaInicial }) {
   const [error, setError] = useState('');
   const [mensaje, setMensaje] = useState('');
 
-  const { inicio, fin } = turnosUniversidad[turno];
+  const turnoInfo = turnosUniversidad[turno];
   const claveAgenda = laboratorio + ':' + fecha + ':' + revision;
   const agendaActual = agenda?.clave === claveAgenda ? agenda : null;
   const dias = agendaActual?.dias ?? [];
   const dia = dias.find(d => d.fecha === fecha);
   const nombreLaboratorio = laboratorios.find(lab => String(lab.id) === laboratorio)?.nombre;
+
+  const tramosTurno = obtenerTramosTurno(dia, turnoInfo);
+  const hayTramos = !dia || tramosTurno.length > 0;
+  const minHora = tramosTurno.length ? tramosTurno[0].inicio : turnoInfo.inicio;
+  const maxHora = tramosTurno.length ? tramosTurno[tramosTurno.length - 1].fin : turnoInfo.fin;
+  const limiteHoy = fecha === hoyEcuador() ? horaActualEcuador() : '';
+  const opcionesHoras = generarOpcionesHoras(tramosTurno, limiteHoy);
+  const opcionesDesde = opcionesHoras.filter(h => h < maxHora);
+  const opcionesHasta = opcionesHoras.filter(h => h > (desde || minHora));
+  const avisoHorario = validarRangoTurno(desde, hasta, turno, minHora, maxHora, hayTramos);
+
+  const guiaTurno = !hayTramos
+    ? ''
+    : turno === 0
+      ? `Turno Mañana: atiende de ${minHora} a ${maxHora}. La reserva de mañana debe terminar a las ${maxHora} como máximo; para reservar desde las ${turnosUniversidad[1].inicio}, cambia al turno Tarde.`
+      : `Turno Tarde: este laboratorio atiende de ${minHora} a ${maxHora} en esta fecha. Para reservar antes de las ${turnosUniversidad[0].fin}, cambia al turno Mañana.`;
 
   async function refrescarReservasYAgenda() {
     setRevision(n => n + 1);
@@ -59,6 +155,19 @@ export default function ReservasPanel({ docente, franjaInicial }) {
       .catch(err => setError(err.message))
       .finally(() => setOcupado(false));
   }, []);
+
+  useEffect(() => {
+    if (!franjaInicial) return;
+    const turnoFranja = turnoParaHora(franjaInicial.inicio);
+    setLaboratorio(franjaInicial.laboratorio || '');
+    setFecha(franjaInicial.fecha || '');
+    setTurno(turnoFranja);
+    setDesde(franjaInicial.inicio || '');
+    setHasta(franjaInicial.fin || '');
+    setEquipoId(null);
+    setError('');
+    if (!docente) setPaso(1);
+  }, [franjaInicial, docente]);
 
   useEffect(() => {
     if (!laboratorio || !fecha) return;
@@ -99,11 +208,31 @@ export default function ReservasPanel({ docente, franjaInicial }) {
     setMensaje('');
   }
 
+  function cambiarTurno(nuevoTurno) {
+    setTurno(nuevoTurno);
+    setDesde('');
+    setHasta('');
+    setEquipoId(null);
+    setError('');
+  }
+
+  function cambiarDesde(valor) {
+    setDesde(valor);
+    if (hasta && valor >= hasta) {
+      setHasta('');
+    }
+    setError('');
+  }
+
   function elegirFranja(fechaDia, franja) {
+    const turnoFranja = turnoParaHora(franja.inicio);
+    const limites = turnosUniversidad[turnoFranja];
+    const inicioAjustado = franja.inicio < limites.inicio ? limites.inicio : franja.inicio;
+    const finAjustado = franja.fin > limites.fin ? limites.fin : franja.fin;
     setFecha(fechaDia);
-    setTurno(franja.inicio >= turnosUniversidad[1].inicio ? 1 : 0);
-    setDesde(franja.inicio);
-    setHasta(franja.fin);
+    setTurno(turnoFranja);
+    setDesde(inicioAjustado);
+    setHasta(finAjustado > inicioAjustado ? finAjustado : '');
     setEquipoId(null);
     setError('');
     if (!docente) setPaso(1);
@@ -121,8 +250,8 @@ export default function ReservasPanel({ docente, franjaInicial }) {
       setPaso(1);
       return;
     }
-    if (desde >= hasta) {
-      setError('La hora final debe ser posterior a la inicial.');
+    if (avisoHorario) {
+      setError(avisoHorario);
       return;
     }
 
@@ -227,25 +356,47 @@ export default function ReservasPanel({ docente, franjaInicial }) {
             <div className="form-grid form-grid-time">
               <div className="field">
                 <label htmlFor="reserva-turno">Turno</label>
-                <select id="reserva-turno" value={turno} onChange={e => {
-                  setTurno(Number(e.target.value));
-                  setDesde('');
-                  setHasta('');
-                }}>
+                <select id="reserva-turno" value={turno} onChange={e => cambiarTurno(Number(e.target.value))}>
                   {turnosUniversidad.map((t, i) => <option key={t.nombre} value={i}>{t.nombre} · {t.inicio}–{t.fin}</option>)}
                 </select>
               </div>
               <div className="field">
                 <label htmlFor="reserva-inicio">Desde</label>
-                <input id="reserva-inicio" type="time" min={inicio} max={fin} value={desde}
-                  onChange={e => setDesde(e.target.value)} required />
+                <input
+                  id="reserva-inicio"
+                  type="time"
+                  min={minHora}
+                  max={maxHora}
+                  list="reserva-horas-desde"
+                  value={desde}
+                  disabled={!hayTramos}
+                  onChange={e => cambiarDesde(e.target.value)}
+                  required
+                />
+                <datalist id="reserva-horas-desde">
+                  {opcionesDesde.map(h => <option key={h} value={h} />)}
+                </datalist>
               </div>
               <div className="field">
                 <label htmlFor="reserva-fin">Hasta</label>
-                <input id="reserva-fin" type="time" min={inicio} max={fin} value={hasta}
-                  onChange={e => setHasta(e.target.value)} required />
+                <input
+                  id="reserva-fin"
+                  type="time"
+                  min={desde || minHora}
+                  max={maxHora}
+                  list="reserva-horas-hasta"
+                  value={hasta}
+                  disabled={!hayTramos}
+                  onChange={e => { setHasta(e.target.value); setError(''); }}
+                  required
+                />
+                <datalist id="reserva-horas-hasta">
+                  {opcionesHasta.map(h => <option key={h} value={h} />)}
+                </datalist>
               </div>
             </div>
+            {avisoHorario && <p role="alert">{avisoHorario}</p>}
+            {guiaTurno && <p className="field-hint">{guiaTurno}</p>}
             <p className="field-hint">Horario de Ecuador continental.</p>
           </>}
 
@@ -279,8 +430,11 @@ export default function ReservasPanel({ docente, franjaInicial }) {
               setEquipoId(null);
               setError('');
             }}>Volver</button>}
-            <button type="submit" className="btn-primary"
-              disabled={!laboratorio || !fecha || (paso === 2 && equipoId === null)}>
+            <button
+              type="submit"
+              className="btn-primary"
+              disabled={!laboratorio || !fecha || (mostrarHorario && (!hayTramos || Boolean(avisoHorario))) || (paso === 2 && equipoId === null)}
+            >
               {docente ? 'Enviar solicitud' : ['Continuar', 'Ver equipos', 'Confirmar reserva'][paso]}
             </button>
           </div>
