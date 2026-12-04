@@ -8,6 +8,7 @@ import {
   createUser,
   updateUser,
   setUserActive,
+  deleteUserWithoutHistory,
 } from '../repositories/userRepository.js';
 
 export const userRoutes = Router();
@@ -92,7 +93,7 @@ userRoutes.patch('/:id/estado', (req, res) => {
 
 userRoutes.delete('/:id', (req, res) => {
   const id = Number(req.params.id);
-  if (!Number.isInteger(id) || id <= 0) {
+  if (!Number.isSafeInteger(id) || id <= 0) {
     return res.status(400).json({ error: 'Identificador de usuario no válido.' });
   }
 

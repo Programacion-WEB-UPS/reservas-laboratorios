@@ -118,7 +118,7 @@ export default function UserManagement({ currentUserId }) {
 
   async function handleDelete(user) {
     const token = localStorage.getItem(TOKEN_KEY);
-    if (!token) return;
+    if (!token || loading) return;
 
     const confirmado = window.confirm(
       `¿Eliminar definitivamente la cuenta de prueba de ${user.nombre} (${user.correo})? Esta acción solo procede si no tiene historial.`
@@ -127,6 +127,7 @@ export default function UserManagement({ currentUserId }) {
 
     setError('');
     setMensaje('');
+    setLoading(true);
 
     try {
       await deleteUser(token, user.id);
@@ -138,6 +139,8 @@ export default function UserManagement({ currentUserId }) {
       await cargarUsuarios();
     } catch (err) {
       setError(err.message);
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -242,7 +245,7 @@ export default function UserManagement({ currentUserId }) {
                     </button>
                   )}
                   {esGestionable && !esMismoUsuario && (
-                    <button type="button" onClick={() => handleDelete(user)}>
+                    <button type="button" disabled={loading} onClick={() => handleDelete(user)}>
                       Eliminar
                     </button>
                   )}

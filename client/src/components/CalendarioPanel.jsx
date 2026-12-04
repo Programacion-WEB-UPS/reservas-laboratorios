@@ -19,11 +19,12 @@ export default function CalendarioPanel({ laboratorioId, fechaInicial, revision 
   const [laboratorioElegido, setLab] = useState('');
   const lab = laboratorioId ?? laboratorioElegido;
   const [fecha, setFecha] = useState(() => fechaInicial || hoyEcuador());
-  const [dias, setDias] = useState([]);
+  const [agenda, setAgenda] = useState(null);
+  const claveAgenda = lab + ':' + fecha;
+  const dias = agenda?.clave === claveAgenda ? agenda.dias : [];
   const [error, setError] = useState('');
   const [cargando, setCargando] = useState(false);
   const [recargaManual, setRecargaManual] = useState(0);
-  const [avisoActualizacion, setAvisoActualizacion] = useState('');
 
   useEffect(() => {
     if (laboratorioId !== undefined) return;
@@ -32,24 +33,23 @@ export default function CalendarioPanel({ laboratorioId, fechaInicial, revision 
 
   useEffect(() => {
     setError('');
-    setAvisoActualizacion('');
     if (!lab || !fecha) {
-      setDias([]);
+      setCargando(false);
       return;
     }
     if (fecha < hoyEcuador()) {
-      setDias([]);
+      setCargando(false);
       setError('Selecciona hoy o una fecha futura.');
       return;
     }
     let vigente = true;
     setCargando(true);
     consultarHorario(lab, 'calendario?' + new URLSearchParams({ fecha }))
-      .then(datos => { if (vigente) setDias(datos); })
+      .then(datos => { if (vigente) setAgenda({ clave: claveAgenda, dias: datos }); })
       .catch(err => { if (vigente) setError(err.message); })
       .finally(() => { if (vigente) setCargando(false); });
     return () => { vigente = false; };
-  }, [lab, fecha, revision, recargaManual]);
+  }, [lab, fecha, claveAgenda, revision, recargaManual]);
 
   useEffect(() => {
     if (!lab || !fecha || fecha < hoyEcuador()) return;
@@ -57,7 +57,6 @@ export default function CalendarioPanel({ laboratorioId, fechaInicial, revision 
     function alRecuperarFoco() {
       if (document.visibilityState === 'visible') {
         setRecargaManual(n => n + 1);
-        setAvisoActualizacion('Horario actualizado al recuperar la vista.');
       }
     }
 
@@ -70,14 +69,12 @@ export default function CalendarioPanel({ laboratorioId, fechaInicial, revision 
   }, [lab, fecha]);
 
   function cambiar(campo, valor) {
-    setDias([]);
     setError('');
-    setAvisoActualizacion('');
     setCargando(false);
     campo(valor);
   }
 
-return (
+  return (
     <section className="panel-section">
       <div className="section-heading calendario-encabezado">
         <div>
@@ -111,7 +108,6 @@ return (
         </div>
       </div>
 
-      {avisoActualizacion && <p role="status">{avisoActualizacion}</p>}
       {error && <p role="alert">{error}</p>}
       {cargando && <p role="status">Consultando semana…</p>}
 
@@ -120,7 +116,7 @@ return (
       )}
 
       <CalendarioSemana dias={dias} fechaElegida={fecha} paraEstudiante={paraEstudiante} accion={accion}
-        alElegirFranja={alElegirFranja && ((dia, franja) => alElegirFranja({ laboratorio: String(lab), fecha: dia, ...franja }))} />
+        alElegirFranja={!cargando && !error && alElegirFranja && ((dia, franja) => alElegirFranja({ laboratorio: String(lab), fecha: dia, ...franja }))} />
     </section>
   );
 }
