@@ -1,4 +1,4 @@
-import { db } from '../db/database.js';
+import { db, runTransaction } from '../db/database.js';
 
 export function findByEmail(email) {
   return db
@@ -50,4 +50,57 @@ export function setUserActive(id, activo) {
     .run(activo ? 1 : 0, id);
 
   return findUserById(id);
+}
+
+function getUserHistoryCounts(userId) {
+  const reservas = db
+    .prepare('SELECT COUNT(*) AS total FROM reservas WHERE usuario_id = ?')
+    .get(userId)?.total ?? 0;
+
+  const incidencias = db
+    .prepare('SELECT COUNT(*) AS total FROM incidencias WHERE usuario_id = ?')
+    .get(userId)?.total ?? 0;
+
+  const notificaciones = db
+    .prepare('SELECT COUNT(*) AS total FROM notificaciones WHERE usuario_id = ?')
+    .get(userId)?.total ?? 0;
+
+  return { reservas, incidencias, notificaciones };
+}
+
+export function deleteUserWithoutHistory(id) {
+  let outcome = { status: 'not_found' };
+
+  runTransaction(() => {
+    const user = findUserById(id);
+    if (!user) {
+      outcome = { status: 'not_found' };
+      return;
+    }
+
+    if (user.rol === 'Administrador') {
+      outcome = { status: 'forbidden_admin' };
+      return;
+    }
+
+    const history = getUserHistoryCounts(id);
+    const totalHistory = history.reservas + history.incidencias + history.notificaciones;
+
+    if (totalHistory > 0) {
+      outcome = {
+        status: 'has_history',
+        history,
+        user,
+      };
+      return;
+    }
+
+    const deleted = db.prepare('DELETE FROM usuarios WHERE id = ?').run(id);
+    outcome = {
+      status: deleted.changes > 0 ? 'deleted' : 'not_found',
+      user,
+    };
+  });
+
+  return outcome;
 }

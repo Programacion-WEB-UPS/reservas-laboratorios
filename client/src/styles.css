@@ -1384,3 +1384,51 @@ tr:last-child td {
 .gestion-table th[scope="rowgroup"] {
   vertical-align: top;
 }
+
+.calendario-leyenda-wrap {
+  margin-bottom: 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.calendario-leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.calendario-semana {
+  display: grid;
+  gap: 1rem;
+}
+
+.calendario-franjas {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+@media (max-width: 768px) {
+  .calendario-semana {
+    gap: 1.25rem;
+  }
+
+  .calendario-franjas {
+    gap: 0.85rem;
+  }
+}
+
+.calendario-encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.calendario-btn-actualizar {
+  width: auto;
+  flex-shrink: 0;
+  align-self: center;
+}

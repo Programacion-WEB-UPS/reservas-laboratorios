@@ -197,3 +197,17 @@ export async function deleteLaboratorio(token, id) {
     throw new Error(data.error || 'No se pudo eliminar el laboratorio.');
   }
 }
+
+export async function deleteUser(token, id) {
+  const response = await fetch(`/api/usuarios/${id}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data.error || 'No se pudo eliminar el usuario.');
+  }
+
+  return data;
+}

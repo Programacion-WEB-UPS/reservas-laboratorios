@@ -1,8 +1,8 @@
-import { dentroDelHorarioUniversidad, mensajeHorarioUniversidad } from '../../shared/horarioUniversidad.mjs';
+import { buscarHorarioEnConflicto, dentroDelHorarioUniversidad, mensajeHorarioEnConflicto, mensajeHorarioUniversidad } from '../../shared/horarioUniversidad.mjs';
 import { Router } from 'express';
 import { requireSession, requireRole } from '../middleware/authMiddleware.js';
 import { findLaboratorioById } from '../repositories/laboratorioRepository.js';
-import { listarHorarios, guardarHorario, eliminarHorario, hayHorarioSuperpuesto } from '../repositories/horarioRepository.js';
+import { listarHorarios, guardarHorario, eliminarHorario } from '../repositories/horarioRepository.js';
 
 import { runTransaction } from '../db/database.js';
 import { horaEcuador } from '../repositories/reservaRepository.js';
@@ -50,10 +50,14 @@ function registrarHorario(req, res) {
   let conflicto;
   let guardado;
   runTransaction(() => {
-    conflicto = hayHorarioSuperpuesto(id, lab, req.horario);
+    const horarios = listarHorarios(lab);
+    if (id !== null && !horarios.some(h => h.id === id)) return;
+    conflicto = buscarHorarioEnConflicto(horarios, id, req.horario);
     if (!conflicto) guardado = guardarHorario(id, lab, req.horario);
   });
-  if (conflicto) return res.status(409).json({ error: 'Ya hay un horario de ese tipo que se cruza con la franja. Edita el existente o elige otras horas.' });
+  if (conflicto) {
+    return res.status(409).json({ error: mensajeHorarioEnConflicto(conflicto), conflicto });
+  }
   if (!guardado) return res.status(404).json({ error: 'Horario no encontrado.' });
   if (id === null) return res.status(201).json({ mensaje: 'Horario guardado.' });
   res.sendStatus(204);

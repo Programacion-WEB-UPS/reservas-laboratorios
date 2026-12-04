@@ -7,6 +7,10 @@ export async function consultarHorario(laboratorio, ruta, opciones = {}) {
   });
   if (respuesta.status === 204) return;
   const datos = await respuesta.json().catch(() => ({}));
-  if (!respuesta.ok) throw new Error(datos.error || 'No se pudo consultar o guardar la información.');
+  if (!respuesta.ok) {
+    const error = new Error(datos.error || 'No se pudo consultar o guardar la información.');
+    error.conflicto = datos.conflicto;
+    throw error;
+  }
   return datos;
 }

@@ -6,6 +6,8 @@ import CalendarioPanel from './CalendarioPanel.jsx';
 
 import { fechaHoraEcuador, hoyEcuador } from '../services/fechaEcuador.js';
 
+import { buscarHorarioEnConflicto, mensajeHorarioEnConflicto } from '../../../shared/horarioUniversidad.mjs';
+
 const dias = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 const inicial = { tipo: 'franja_atencion', modo: 'semanal', dia: '1', fecha: '', inicio: '', fin: '', motivo: '' };
 
@@ -13,15 +15,16 @@ function bloqueoDesdeFranja(franja) {
   return { ...inicial, tipo: 'bloqueo', modo: 'puntual', fecha: franja.fecha, inicio: franja.inicio, fin: franja.fin };
 }
 
-export default function HorariosPanel({ franjaInicial } = {}) {
+export default function HorariosPanel() {
   const [laboratorios, setLaboratorios] = useState([]);
-  const [lab, setLab] = useState(franjaInicial?.laboratorio || '');
+  const [lab, setLab] = useState('');
   const [horarios, setHorarios] = useState([]);
-  const [form, setForm] = useState(() => franjaInicial ? bloqueoDesdeFranja(franjaInicial) : inicial);
+  const [form, setForm] = useState(inicial);
   const [editando, setEditando] = useState(null);
   const [revisionCalendario, setRevisionCalendario] = useState(0);
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState('');
+  const [conflicto, setConflicto] = useState(null);
   const motivoRef = useRef(null);
   const grupos = Object.groupBy(horarios, h => h.fecha_especifica || dias[h.dia_semana - 1]);
   const empiezaHoy = form.tipo === 'bloqueo' && form.modo === 'puntual' && form.fecha === hoyEcuador();
@@ -30,6 +33,7 @@ export default function HorariosPanel({ franjaInicial } = {}) {
     setEditando(null);
     setForm(bloqueoDesdeFranja(franja));
     setError('');
+    setConflicto(null);
     requestAnimationFrame(() => motivoRef.current?.focus());
   }
 
@@ -55,6 +59,12 @@ export default function HorariosPanel({ franjaInicial } = {}) {
     evento.preventDefault();
     const puntual = form.tipo === 'bloqueo' && form.modo === 'puntual';
     const datos = { ...form, fecha: puntual ? form.fecha : null, dia: puntual ? null : Number(form.dia) };
+    const existente = buscarHorarioEnConflicto(horarios, editando, datos);
+    if (existente) {
+      setError(mensajeHorarioEnConflicto(existente));
+      setConflicto(existente);
+      return;
+    }
     await modificar(editando === null ? 'horarios' : 'horarios/' + editando, {
       metodo: editando === null ? 'POST' : 'PUT', datos,
     });
@@ -63,6 +73,7 @@ export default function HorariosPanel({ franjaInicial } = {}) {
   async function modificar(ruta, opciones) {
     setOcupado(true);
     setError('');
+    setConflicto(null);
     try {
       await consultarHorario(lab, ruta, opciones);
       limpiar();
@@ -70,6 +81,7 @@ export default function HorariosPanel({ franjaInicial } = {}) {
       setHorarios(await consultarHorario(lab, 'horarios'));
     } catch (err) {
       setError(err.message);
+      setConflicto(err.conflicto || null);
     } finally {
       setOcupado(false);
     }
@@ -83,10 +95,15 @@ export default function HorariosPanel({ franjaInicial } = {}) {
       inicio: h.hora_inicio, fin: h.hora_fin, motivo: h.motivo || '',
     });
     setError('');
+    setConflicto(null);
   }
 
   function cambiar(evento) {
     setForm({ ...form, [evento.target.name]: evento.target.value });
+    if (conflicto) {
+      setConflicto(null);
+      setError('');
+    }
   }
 
   return (
@@ -107,6 +124,7 @@ export default function HorariosPanel({ franjaInicial } = {}) {
             setHorarios([]);
             limpiar();
             setError('');
+            setConflicto(null);
           }}
         >
           <option value="">Selecciona un laboratorio</option>
@@ -114,7 +132,7 @@ export default function HorariosPanel({ franjaInicial } = {}) {
         </select>
       </div>
 
-      {error && <p role="alert">{error}</p>}
+      {error && !conflicto && <p role="alert">{error}</p>}
 
       {!lab && (
         <p className="empty-state">Selecciona un laboratorio para ver y administrar sus horarios y bloqueos.</p>
@@ -122,7 +140,7 @@ export default function HorariosPanel({ franjaInicial } = {}) {
 
       {lab && (
         <>
-          <CalendarioPanel laboratorioId={lab} fechaInicial={franjaInicial?.fecha} revision={revisionCalendario}
+          <CalendarioPanel laboratorioId={lab} revision={revisionCalendario}
             alElegirFranja={ocupado ? undefined : gestionarFranja} accion="Preparar bloqueo" />
           <form className="gestion-form" onSubmit={guardar}>
             <fieldset className="form-fieldset" disabled={ocupado}>
@@ -217,6 +235,12 @@ export default function HorariosPanel({ franjaInicial } = {}) {
               </div>
 
               {form.tipo === 'franja_atencion' && <p className="field-hint">07:00–13:00 y 14:00–22:00. Guarda una franja por turno.</p>}
+              {conflicto && <div className="alert-error">
+                <p role="alert">{error}</p>
+                <button type="button" className="btn-secondary" onClick={() => editar(conflicto)}>
+                  Editar la franja existente
+                </button>
+              </div>}
               <div className="form-actions">
                 <button type="submit" className="btn-primary">
                   {editando === null ? 'Guardar horario' : 'Guardar cambios'}

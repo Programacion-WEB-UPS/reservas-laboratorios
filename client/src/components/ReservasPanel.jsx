@@ -14,7 +14,6 @@ const badgePorEstado = {
   Cancelada: 'badge-neutral',
 };
 
-
 const pasos = ['Laboratorio y fecha', 'Horario', 'Equipo'];
 
 export default function ReservasPanel({ docente, franjaInicial }) {
@@ -41,6 +40,15 @@ export default function ReservasPanel({ docente, franjaInicial }) {
   const dia = dias.find(d => d.fecha === fecha);
   const nombreLaboratorio = laboratorios.find(lab => String(lab.id) === laboratorio)?.nombre;
 
+  async function refrescarReservasYAgenda() {
+    setRevision(n => n + 1);
+    try {
+      setReservas(await consultarReservas());
+    } catch {
+      setError('No se pudo actualizar el historial. Vuelve a abrir Mis reservas.');
+    }
+  }
+
   useEffect(() => {
     const token = localStorage.getItem('labreserva_token');
     Promise.all([getLaboratorios(token), consultarReservas()])
@@ -60,6 +68,27 @@ export default function ReservasPanel({ docente, franjaInicial }) {
       .catch(err => { if (vigente) setAgenda({ clave: claveAgenda, error: err.message }); });
     return () => { vigente = false; };
   }, [laboratorio, fecha, claveAgenda]);
+
+  useEffect(() => {
+    function alRecuperarFoco() {
+      if (document.visibilityState !== 'visible') return;
+      consultarReservas()
+        .then(historial => {
+          setReservas(historial);
+          if (laboratorio && fecha) {
+            setRevision(n => n + 1);
+          }
+        })
+        .catch(() => { });
+    }
+
+    window.addEventListener('focus', alRecuperarFoco);
+    document.addEventListener('visibilitychange', alRecuperarFoco);
+    return () => {
+      window.removeEventListener('focus', alRecuperarFoco);
+      document.removeEventListener('visibilitychange', alRecuperarFoco);
+    };
+  }, [laboratorio, fecha]);
 
   function cambiarLugar(campo, valor) {
     campo(valor);
@@ -113,14 +142,11 @@ export default function ReservasPanel({ docente, franjaInicial }) {
       const reserva = await consultarReservas('', 'POST', { ...franja, ...detalle });
       setMensaje('Reserva guardada. Estado: ' + reserva.estado);
       formulario.reset();
-      setLaboratorio('');
-      setFecha('');
       setDesde('');
       setHasta('');
       setEquipoId(null);
-      setPaso(0);
-      setTurno(0);
-      setReservas(await consultarReservas());
+      setPaso(docente ? 0 : 1);
+      await refrescarReservasYAgenda();
     } catch (err) {
       setError(err.message);
       if (!docente && paso === 2) {
@@ -141,8 +167,7 @@ export default function ReservasPanel({ docente, franjaInicial }) {
     try {
       await consultarReservas('/' + id + '/cancelar', 'PATCH');
       setMensaje('Reserva cancelada.');
-      setRevision(n => n + 1);
-      setReservas(await consultarReservas());
+      await refrescarReservasYAgenda();
     } catch (err) {
       setError(err.message);
     } finally {

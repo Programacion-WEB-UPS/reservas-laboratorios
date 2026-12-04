@@ -8,6 +8,7 @@ import {
   createUser,
   updateUser,
   setUserActive,
+  deleteUserWithoutHistory,
 } from '../repositories/userRepository.js';
 
 export const userRoutes = Router();
@@ -88,4 +89,34 @@ userRoutes.patch('/:id/estado', (req, res) => {
 
   const actualizado = setUserActive(id, req.body.activo);
   res.json(actualizado);
+});
+
+userRoutes.delete('/:id', (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    return res.status(400).json({ error: 'Identificador de usuario no válido.' });
+  }
+
+  if (id === req.user.id) {
+    return res.status(400).json({ error: 'No puedes eliminar tu propia cuenta en sesión.' });
+  }
+
+  const resultado = deleteUserWithoutHistory(id);
+
+  if (resultado.status === 'not_found') {
+    return res.status(404).json({ error: 'Usuario no encontrado.' });
+  }
+
+  if (resultado.status === 'forbidden_admin') {
+    return res.status(403).json({ error: 'Las cuentas de Administrador no se pueden eliminar.' });
+  }
+
+  if (resultado.status === 'has_history') {
+    return res.status(409).json({
+      error: 'El usuario tiene historial (reservas, incidencias o avisos) y no puede eliminarse; desactívalo para conservar su historial.',
+      history: resultado.history,
+    });
+  }
+
+  res.json({ deleted: true, id, usuario: resultado.user });
 });
