@@ -17,11 +17,17 @@ export default function EquipoManagement() {
   const [id, setId] = useState(null);
   const [ocupado, setOcupado] = useState(true);
   const [error, setError] = useState('');
-  const [filtro, setFiltro] = useState('');
+  const [labSeleccionado, setLabSeleccionado] = useState('');
 
   useEffect(() => {
     Promise.all([solicitarEquipos(), getLaboratorios(localStorage.getItem('labreserva_token'))])
-      .then(([lista, laboratorios]) => { setEquipos(lista); setLabs(laboratorios); })
+      .then(([lista, laboratorios]) => {
+        setEquipos(lista);
+        setLabs(laboratorios);
+        const primero = laboratorios.length ? String(laboratorios[0].id) : '';
+        setLabSeleccionado(primero);
+        setForm(actual => ({ ...actual, laboratorio_id: actual.laboratorio_id || primero }));
+      })
       .catch(err => setError(err.message))
       .finally(() => setOcupado(false));
   }, []);
@@ -30,8 +36,16 @@ export default function EquipoManagement() {
     setForm({ ...form, [event.target.name]: event.target.value });
   }
 
-  function limpiar() {
-    setForm(vacio);
+  function cambiarLaboratorioVista(valor) {
+    setLabSeleccionado(valor);
+    setError('');
+    if (id === null) {
+      setForm(actual => ({ ...actual, laboratorio_id: valor }));
+    }
+  }
+
+  function limpiar(labDestino = labSeleccionado) {
+    setForm({ ...vacio, laboratorio_id: labDestino });
     setId(null);
   }
 
@@ -39,10 +53,14 @@ export default function EquipoManagement() {
     event.preventDefault();
     setError('');
     setOcupado(true);
+    const labGuardado = String(form.laboratorio_id);
     try {
-      await solicitarEquipos(id === null ? 'POST' : 'PUT', id, { ...form, laboratorio_id: Number(form.laboratorio_id) });
-      limpiar();
-      setFiltro('');
+      await solicitarEquipos(id === null ? 'POST' : 'PUT', id, {
+        ...form,
+        laboratorio_id: Number(form.laboratorio_id),
+      });
+      setLabSeleccionado(labGuardado);
+      limpiar(labGuardado);
       setEquipos(await solicitarEquipos());
     } catch (err) {
       setError(err.message);
@@ -66,7 +84,10 @@ export default function EquipoManagement() {
     }
   }
 
-  const visibles = equipos.filter(e => !filtro || String(e.laboratorio_id) === filtro);
+  const labActual = labs.find(lab => String(lab.id) === labSeleccionado);
+  const visibles = labSeleccionado
+    ? equipos.filter(e => String(e.laboratorio_id) === labSeleccionado)
+    : [];
 
   return (
     <section className="panel-section">
@@ -135,7 +156,7 @@ export default function EquipoManagement() {
               {id === null ? 'Guardar equipo' : 'Guardar cambios'}
             </button>
             {id !== null && (
-              <button type="button" className="btn-secondary" onClick={limpiar}>
+              <button type="button" className="btn-secondary" onClick={() => limpiar()}>
                 Cancelar edición
               </button>
             )}
@@ -143,26 +164,34 @@ export default function EquipoManagement() {
         </fieldset>
       </form>
 
-<div className="gestion-toolbar">
+      <div className="gestion-toolbar">
         <div className="gestion-toolbar-title">
-          <h4>Equipos registrados</h4>
-          <span className="badge badge-neutral">{visibles.length}</span>
+          <h4>{labActual ? `Equipos de ${labActual.nombre}` : 'Equipos por laboratorio'}</h4>
+          {labSeleccionado && <span className="badge badge-neutral">{visibles.length}</span>}
         </div>
         <div className="field gestion-filter">
-          <label htmlFor="equipos-filtro-lab">Filtrar por laboratorio</label>
+          <label htmlFor="equipos-filtro-lab">Laboratorio</label>
           <select
             id="equipos-filtro-lab"
-            value={filtro}
-            onChange={e => setFiltro(e.target.value)}
+            value={labSeleccionado}
+            onChange={e => cambiarLaboratorioVista(e.target.value)}
           >
-            <option value="">Todos</option>
+            <option value="">Selecciona un laboratorio</option>
             {labs.map(lab => <option key={lab.id} value={lab.id}>{lab.nombre}</option>)}
           </select>
         </div>
       </div>
 
-      {!ocupado && !error && !visibles.length && (
-        <p className="empty-state">Sin equipos para esta selección.</p>
+      {!ocupado && !error && !labSeleccionado && (
+        <p className="empty-state">Selecciona un laboratorio para consultar su inventario de equipos.</p>
+      )}
+
+      {!ocupado && !error && labSeleccionado && !visibles.length && (
+        <p className="empty-state">
+          {labActual
+            ? `${labActual.nombre} todavía no tiene equipos registrados.`
+            : 'Este laboratorio todavía no tiene equipos registrados.'}
+        </p>
       )}
 
       {visibles.length > 0 && (
@@ -172,7 +201,6 @@ export default function EquipoManagement() {
               <tr>
                 <th>Código</th>
                 <th>Tipo</th>
-                <th>Laboratorio</th>
                 <th>Estado</th>
                 <th>Acciones</th>
               </tr>
@@ -182,7 +210,6 @@ export default function EquipoManagement() {
                 <tr key={e.id}>
                   <td><strong>{e.codigo}</strong></td>
                   <td>{e.tipo}</td>
-                  <td>{labs.find(lab => lab.id === e.laboratorio_id)?.nombre || '—'}</td>
                   <td>
                     <span className={clasesEstado[e.estado] || 'badge badge-neutral'}>
                       {estados[e.estado] || e.estado}
@@ -199,7 +226,7 @@ export default function EquipoManagement() {
                           setForm({
                             codigo: e.codigo,
                             tipo: e.tipo,
-                            laboratorio_id: e.laboratorio_id,
+                            laboratorio_id: String(e.laboratorio_id),
                             estado: e.estado,
                           });
                           setError('');
