@@ -16,9 +16,10 @@ CREATE TABLE IF NOT EXISTS laboratorios (
 );
 CREATE TABLE IF NOT EXISTS equipos (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  codigo TEXT NOT NULL UNIQUE, tipo TEXT NOT NULL,
+  codigo TEXT NOT NULL, tipo TEXT NOT NULL,
   laboratorio_id INTEGER NOT NULL REFERENCES laboratorios(id) ON DELETE RESTRICT,
   estado TEXT NOT NULL DEFAULT 'operativo' CHECK (estado IN ('operativo','danado','en_reparacion')),
+  UNIQUE (laboratorio_id,codigo),
   UNIQUE (id,laboratorio_id)
 );
 CREATE TABLE IF NOT EXISTS horarios_bloqueos (

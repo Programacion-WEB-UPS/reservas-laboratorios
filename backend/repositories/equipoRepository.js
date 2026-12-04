@@ -1,6 +1,9 @@
 import { db } from '../db/database.js';
 
-export function listarEquipos() {
+export function listarEquipos(laboratorioId) {
+  if (laboratorioId) {
+    return db.prepare('SELECT * FROM equipos WHERE laboratorio_id = ? ORDER BY codigo').all(laboratorioId);
+  }
   return db.prepare('SELECT * FROM equipos ORDER BY laboratorio_id, codigo').all();
 }
 
