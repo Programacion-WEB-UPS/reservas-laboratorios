@@ -4,6 +4,7 @@ import {
   createUser,
   updateUser,
   setUserActiveStatus,
+  deleteUser,
 } from '../services/api.js';
 
 const TOKEN_KEY = 'labreserva_token';
@@ -115,6 +116,31 @@ export default function UserManagement({ currentUserId }) {
     }
   }
 
+  async function handleDelete(user) {
+    const token = localStorage.getItem(TOKEN_KEY);
+    if (!token) return;
+
+    const confirmado = window.confirm(
+      `¿Eliminar definitivamente la cuenta de prueba de ${user.nombre} (${user.correo})? Esta acción solo procede si no tiene historial.`
+    );
+    if (!confirmado) return;
+
+    setError('');
+    setMensaje('');
+
+    try {
+      await deleteUser(token, user.id);
+      if (editingId === user.id) {
+        setEditingId(null);
+        setForm(INITIAL_FORM);
+      }
+      setMensaje(`Cuenta ${user.correo} eliminada.`);
+      await cargarUsuarios();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
   return (
     <section>
       <h3>Gestión de usuarios</h3>
@@ -213,6 +239,11 @@ export default function UserManagement({ currentUserId }) {
                   {!esMismoUsuario && (
                     <button type="button" onClick={() => handleToggleActive(user)}>
                       {user.activo ? 'Desactivar' : 'Activar'}
+                    </button>
+                  )}
+                  {esGestionable && !esMismoUsuario && (
+                    <button type="button" onClick={() => handleDelete(user)}>
+                      Eliminar
                     </button>
                   )}
                 </td>

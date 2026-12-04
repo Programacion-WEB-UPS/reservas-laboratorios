@@ -22,6 +22,8 @@ export default function CalendarioPanel({ laboratorioId, fechaInicial, revision 
   const [dias, setDias] = useState([]);
   const [error, setError] = useState('');
   const [cargando, setCargando] = useState(false);
+  const [recargaManual, setRecargaManual] = useState(0);
+  const [avisoActualizacion, setAvisoActualizacion] = useState('');
 
   useEffect(() => {
     if (laboratorioId !== undefined) return;
@@ -29,10 +31,14 @@ export default function CalendarioPanel({ laboratorioId, fechaInicial, revision 
   }, [laboratorioId]);
 
   useEffect(() => {
-    setDias([]);
     setError('');
-    if (!lab || !fecha) return;
+    setAvisoActualizacion('');
+    if (!lab || !fecha) {
+      setDias([]);
+      return;
+    }
     if (fecha < hoyEcuador()) {
+      setDias([]);
       setError('Selecciona hoy o una fecha futura.');
       return;
     }
@@ -43,20 +49,51 @@ export default function CalendarioPanel({ laboratorioId, fechaInicial, revision 
       .catch(err => { if (vigente) setError(err.message); })
       .finally(() => { if (vigente) setCargando(false); });
     return () => { vigente = false; };
-  }, [lab, fecha, revision]);
+  }, [lab, fecha, revision, recargaManual]);
+
+  useEffect(() => {
+    if (!lab || !fecha || fecha < hoyEcuador()) return;
+
+    function alRecuperarFoco() {
+      if (document.visibilityState === 'visible') {
+        setRecargaManual(n => n + 1);
+        setAvisoActualizacion('Horario actualizado al recuperar la vista.');
+      }
+    }
+
+    window.addEventListener('focus', alRecuperarFoco);
+    document.addEventListener('visibilitychange', alRecuperarFoco);
+    return () => {
+      window.removeEventListener('focus', alRecuperarFoco);
+      document.removeEventListener('visibilitychange', alRecuperarFoco);
+    };
+  }, [lab, fecha]);
 
   function cambiar(campo, valor) {
     setDias([]);
     setError('');
+    setAvisoActualizacion('');
     setCargando(false);
     campo(valor);
   }
 
-  return (
+return (
     <section className="panel-section">
-      <div className="section-heading">
-        <h3>Calendario semanal</h3>
-        <p>Consulta la disponibilidad por laboratorio y elige una semana para ver tramos libres, reservados y bloqueados.</p>
+      <div className="section-heading calendario-encabezado">
+        <div>
+          <h3>Calendario semanal</h3>
+          <p>Consulta la disponibilidad por laboratorio y elige una semana para ver tramos libres, reservados y bloqueados.</p>
+        </div>
+        {lab && fecha && (
+          <button
+            type="button"
+            className="btn-secondary calendario-btn-actualizar"
+            disabled={cargando}
+            onClick={() => setRecargaManual(n => n + 1)}
+          >
+            {cargando ? 'Actualizando…' : 'Actualizar semana'}
+          </button>
+        )}
       </div>
 
       <div className="form-grid calendario-filtros">
@@ -74,6 +111,7 @@ export default function CalendarioPanel({ laboratorioId, fechaInicial, revision 
         </div>
       </div>
 
+      {avisoActualizacion && <p role="status">{avisoActualizacion}</p>}
       {error && <p role="alert">{error}</p>}
       {cargando && <p role="status">Consultando semana…</p>}
 
@@ -98,11 +136,13 @@ export function CalendarioSemana({ dias, fechaElegida, alElegirFranja, paraEstud
   if (dias.length === 0) return null;
   return (
     <>
-      <div className="calendario-leyenda" aria-label="Leyenda de estados del calendario">
-        <span className="badge badge-success">Libre</span>
-        <span className="badge badge-info">Reservada</span>
-        <span className="badge badge-blocked">Bloqueada</span>
-        <span className="badge badge-neutral">Pasada</span>
+      <div className="calendario-leyenda-wrap">
+        <div className="calendario-leyenda" aria-label="Leyenda de estados del calendario">
+          <span className="badge badge-success">Libre</span>
+          <span className="badge badge-info">Reservada</span>
+          <span className="badge badge-blocked">Bloqueada</span>
+          <span className="badge badge-neutral">Pasada</span>
+        </div>
       </div>
 
       <div className="calendario-semana">
