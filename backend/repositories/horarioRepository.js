@@ -26,10 +26,3 @@ export function consultarReservasSemana(lab, desde, hasta) {
     FROM reservas WHERE laboratorio_id = ? AND fecha BETWEEN ? AND ?
     AND estado IN ('Aprobada', 'Finalizada')`).all(lab, desde, hasta);
 }
-
-export function hayHorarioSuperpuesto(id, lab, horario) {
-  return Boolean(db.prepare(`SELECT 1 FROM horarios_bloqueos
-    WHERE laboratorio_id = ? AND tipo = ? AND dia_semana IS ? AND fecha_especifica IS ?
-    AND id <> ? AND hora_inicio < ? AND hora_fin > ? LIMIT 1`)
-    .get(lab, horario.tipo, horario.dia, horario.fecha, id ?? 0, horario.fin, horario.inicio));
-}

@@ -113,7 +113,6 @@ const ADMIN_NAV = [
   { id: 'laboratorios', label: 'Laboratorios' },
   { id: 'equipos', label: 'Equipos' },
   { id: 'horarios', label: 'Horarios y bloqueos' },
-  { id: 'calendario', label: 'Calendario' },
   { id: 'solicitudes', label: 'Solicitudes' },
   { id: 'incidencias', label: 'Incidencias' },
   { id: 'reportes', label: 'Reportes' },
@@ -131,6 +130,7 @@ function usarSeccion(rol, usuarioId, opciones, inicial) {
   const clave = 'labreserva_seccion:' + rol + ':' + usuarioId;
   const [seccion, cambiarSeccion] = useState(() => {
     const anterior = sessionStorage.getItem(clave);
+    if (rol === 'admin' && anterior === 'calendario') return 'horarios';
     return opciones.some(opcion => opcion.id === anterior) ? anterior : inicial;
   });
   function setSeccion(valor) {
@@ -142,11 +142,6 @@ function usarSeccion(rol, usuarioId, opciones, inicial) {
 
 export function AdminPanel({ usuario, apiStatus, onLogout }) {
   const [seccion, setSeccion] = usarSeccion('admin', usuario.id, ADMIN_NAV, 'usuarios');
-  const [franja, setFranja] = useState(null);
-  function gestionarFranja(datos) {
-    setFranja(datos);
-    setSeccion('horarios');
-  }
 
   return (
     <RoleShell
@@ -157,7 +152,7 @@ export function AdminPanel({ usuario, apiStatus, onLogout }) {
       onLogout={onLogout}
       navItems={ADMIN_NAV}
       seccion={seccion}
-      onSelect={valor => { setFranja(null); setSeccion(valor); }}
+      onSelect={setSeccion}
       title="Panel de Administrador"
       subtitle={`Bienvenido, ${usuario.nombre} (${usuario.correo}).`}
     >
@@ -165,8 +160,7 @@ export function AdminPanel({ usuario, apiStatus, onLogout }) {
       {seccion === 'usuarios' && <UserManagement currentUserId={usuario.id} />}
       {seccion === 'laboratorios' && <LaboratorioManagement />}
       {seccion === 'equipos' && <EquipoManagement />}
-      {seccion === 'horarios' && <HorariosPanel franjaInicial={franja} />}
-      {seccion === 'calendario' && <CalendarioPanel alElegirFranja={gestionarFranja} accion="Gestionar franja" />}
+      {seccion === 'horarios' && <HorariosPanel />}
       {seccion === 'reportes' && <ReportsPanel />}
       {seccion === 'incidencias' && <IncidenciaManagement />}
     </RoleShell>
