@@ -4,7 +4,7 @@ import { turnosUniversidad } from '../../../shared/horarioUniversidad.mjs';
 import { consultarReservas } from '../services/reservas.js';
 import { consultarHorario } from '../services/horarios.js';
 import { CalendarioSemana } from './CalendarioPanel.jsx';
-import { hoyEcuador } from '../services/fechaEcuador.js';
+import { fechaHoraEcuador, hoyEcuador } from '../services/fechaEcuador.js';
 
 const badgePorEstado = {
   Aprobada: 'badge-success',
@@ -19,81 +19,36 @@ function turnoParaHora(hora) {
   return hora && hora >= turnosUniversidad[1].inicio ? 1 : 0;
 }
 
-function horaActualEcuador() {
-  return new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'America/Guayaquil',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  }).format(new Date());
+function obtenerTramosTurno(dia, turno, docente, limiteHoy) {
+  const tramos = [];
+  const inicioTurno = limiteHoy > turno.inicio ? limiteHoy : turno.inicio;
+
+  // Une los tramos consecutivos sin cruzar un bloqueo ni un cierre.
+  for (const franja of dia?.franjas ?? []) {
+    const disponible = docente ? franja.estado === 'Libre' : franja.disponibleEquipo;
+    if (!disponible) continue;
+    const inicio = franja.inicio > inicioTurno ? franja.inicio : inicioTurno;
+    const fin = franja.fin < turno.fin ? franja.fin : turno.fin;
+    if (inicio >= fin) continue;
+
+    const anterior = tramos.at(-1);
+    if (anterior?.fin === inicio) anterior.fin = fin;
+    else tramos.push({ inicio, fin });
+  }
+  return tramos;
 }
 
-function obtenerTramosTurno(dia, turnoInfo) {
-  if (!dia) return [{ inicio: turnoInfo.inicio, fin: turnoInfo.fin }];
-  return dia.franjas
-    .filter(f => f.estado !== 'Bloqueada')
-    .map(f => ({
-      inicio: f.inicio > turnoInfo.inicio ? f.inicio : turnoInfo.inicio,
-      fin: f.fin < turnoInfo.fin ? f.fin : turnoInfo.fin,
-    }))
-    .filter(t => t.inicio < t.fin);
-}
-
-function generarOpcionesHoras(tramos, limiteInferior) {
-  const horas = new Set();
-  for (const tramo of tramos) {
-    const inicioEfectivo = limiteInferior && limiteInferior > tramo.inicio ? limiteInferior : tramo.inicio;
-    if (inicioEfectivo >= tramo.fin) continue;
-    horas.add(inicioEfectivo);
-    const [hIni, mIni] = inicioEfectivo.split(':').map(Number);
-    const [hFin, mFin] = tramo.fin.split(':').map(Number);
-    let minutos = Math.ceil((hIni * 60 + mIni + 1) / 30) * 30;
-    const finMinutos = hFin * 60 + mFin;
-    while (minutos < finMinutos) {
-      const hh = String(Math.floor(minutos / 60)).padStart(2, '0');
-      const mm = String(minutos % 60).padStart(2, '0');
-      horas.add(`${hh}:${mm}`);
-      minutos += 30;
-    }
-    horas.add(tramo.fin);
+function generarOpcionesHoras({ inicio, fin }) {
+  const horas = [inicio];
+  const [hora, minuto] = inicio.split(':').map(Number);
+  for (let minutos = Math.ceil((hora * 60 + minuto + 1) / 30) * 30; minutos < 24 * 60; minutos += 30) {
+    const hh = String(Math.floor(minutos / 60)).padStart(2, '0');
+    const mm = String(minutos % 60).padStart(2, '0');
+    const opcion = hh + ':' + mm;
+    if (opcion >= fin) break;
+    horas.push(opcion);
   }
-  return Array.from(horas).sort();
-}
-
-function validarRangoTurno(desde, hasta, turno, minHora, maxHora, hayTramos) {
-  const turnoInfo = turnosUniversidad[turno];
-  if (!hayTramos) {
-    const otroTurno = turnosUniversidad[turno === 0 ? 1 : 0].nombre;
-    return `Este laboratorio no tiene atención disponible en el turno ${turnoInfo.nombre} para esta fecha. Prueba cambiar al turno ${otroTurno} o elegir otra fecha.`;
-  }
-  if (!desde && !hasta) return '';
-
-  if (turno === 0) {
-    if ((desde && desde >= turnosUniversidad[1].inicio) || (hasta && hasta > turnosUniversidad[0].fin)) {
-      return `La reserva de mañana debe terminar a las ${maxHora} como máximo. Para reservar desde las ${turnosUniversidad[1].inicio}, cambia al turno Tarde.`;
-    }
-    if (desde && desde < minHora) {
-      return `En el turno Mañana este laboratorio atiende desde las ${minHora}.`;
-    }
-    if (hasta && hasta > maxHora) {
-      return `En el turno Mañana este laboratorio atiende hasta las ${maxHora} como máximo.`;
-    }
-  } else {
-    if ((desde && desde < turnosUniversidad[1].inicio) || (hasta && hasta <= turnosUniversidad[0].fin)) {
-      return `La reserva de tarde debe empezar desde las ${minHora}. Para reservar antes de las ${turnosUniversidad[0].fin}, cambia al turno Mañana.`;
-    }
-    if (desde && desde < minHora) {
-      return `En el turno Tarde este laboratorio atiende desde las ${minHora}.`;
-    }
-    if (hasta && hasta > maxHora) {
-      return `En el turno Tarde este laboratorio cierra a las ${maxHora} en esta fecha.`;
-    }
-  }
-
-  if (desde && hasta && desde >= hasta) {
-    return 'La hora final debe ser posterior a la inicial.';
-  }
-  return '';
+  return [...horas, fin];
 }
 
 export default function ReservasPanel({ docente, franjaInicial }) {
@@ -120,21 +75,24 @@ export default function ReservasPanel({ docente, franjaInicial }) {
   const dia = dias.find(d => d.fecha === fecha);
   const nombreLaboratorio = laboratorios.find(lab => String(lab.id) === laboratorio)?.nombre;
 
-  const tramosTurno = obtenerTramosTurno(dia, turnoInfo);
-  const hayTramos = !dia || tramosTurno.length > 0;
-  const minHora = tramosTurno.length ? tramosTurno[0].inicio : turnoInfo.inicio;
-  const maxHora = tramosTurno.length ? tramosTurno[tramosTurno.length - 1].fin : turnoInfo.fin;
-  const limiteHoy = fecha === hoyEcuador() ? horaActualEcuador() : '';
-  const opcionesHoras = generarOpcionesHoras(tramosTurno, limiteHoy);
-  const opcionesDesde = opcionesHoras.filter(h => h < maxHora);
-  const opcionesHasta = opcionesHoras.filter(h => h > (desde || minHora));
-  const avisoHorario = validarRangoTurno(desde, hasta, turno, minHora, maxHora, hayTramos);
+  const hoy = hoyEcuador();
+  const siguienteMinuto = fechaHoraEcuador(new Date(Date.now() + 60_000));
+  const limiteHoy = fecha === hoy ? (siguienteMinuto.startsWith(hoy) ? siguienteMinuto.slice(11) : '24:00') : '';
+  const tramosTurno = obtenerTramosTurno(dia, turnoInfo, docente, limiteHoy);
+  const tramoElegido = tramosTurno.find(tramo => desde >= tramo.inicio && desde < tramo.fin);
+  const opcionesDesde = tramosTurno.flatMap(tramo => generarOpcionesHoras(tramo).slice(0, -1));
+  const opcionesHasta = tramoElegido ? generarOpcionesHoras(tramoElegido).filter(hora => hora > desde) : [];
+  const puedeContinuar = Boolean(tramoElegido && hasta > desde && hasta <= tramoElegido.fin);
 
-  const guiaTurno = !hayTramos
-    ? ''
-    : turno === 0
-      ? `Turno Mañana: atiende de ${minHora} a ${maxHora}. La reserva de mañana debe terminar a las ${maxHora} como máximo; para reservar desde las ${turnosUniversidad[1].inicio}, cambia al turno Tarde.`
-      : `Turno Tarde: este laboratorio atiende de ${minHora} a ${maxHora} en esta fecha. Para reservar antes de las ${turnosUniversidad[0].fin}, cambia al turno Mañana.`;
+  let avisoHorario = '';
+  if (dia && !tramosTurno.length) {
+    avisoHorario = 'No hay horas disponibles en el turno ' + turnoInfo.nombre + '. Elige otro turno o fecha.';
+  } else if (dia && desde && !tramoElegido) {
+    avisoHorario = 'Elige una hora de inicio dentro de los tramos disponibles.';
+  } else if (tramoElegido && hasta && !puedeContinuar) {
+    avisoHorario = hasta <= desde ? 'La hora final debe ser posterior a la inicial.'
+      : 'La reserva debe terminar a más tardar a las ' + tramoElegido.fin + ' para quedar en el mismo tramo.';
+  }
 
   async function refrescarReservasYAgenda() {
     setRevision(n => n + 1);
@@ -250,8 +208,8 @@ export default function ReservasPanel({ docente, franjaInicial }) {
       setPaso(1);
       return;
     }
-    if (avisoHorario) {
-      setError(avisoHorario);
+    if (!puedeContinuar) {
+      setError(avisoHorario || 'Confirma la hora de inicio y de fin dentro de un tramo disponible.');
       return;
     }
 
@@ -365,11 +323,11 @@ export default function ReservasPanel({ docente, franjaInicial }) {
                 <input
                   id="reserva-inicio"
                   type="time"
-                  min={minHora}
-                  max={maxHora}
+                  min={tramosTurno[0]?.inicio}
+                  max={tramosTurno.at(-1)?.fin}
                   list="reserva-horas-desde"
                   value={desde}
-                  disabled={!hayTramos}
+                  disabled={!tramosTurno.length}
                   onChange={e => cambiarDesde(e.target.value)}
                   required
                 />
@@ -382,11 +340,11 @@ export default function ReservasPanel({ docente, franjaInicial }) {
                 <input
                   id="reserva-fin"
                   type="time"
-                  min={desde || minHora}
-                  max={maxHora}
+                  min={desde}
+                  max={tramoElegido?.fin}
                   list="reserva-horas-hasta"
                   value={hasta}
-                  disabled={!hayTramos}
+                  disabled={!tramoElegido}
                   onChange={e => { setHasta(e.target.value); setError(''); }}
                   required
                 />
@@ -396,7 +354,9 @@ export default function ReservasPanel({ docente, franjaInicial }) {
               </div>
             </div>
             {avisoHorario && <p role="alert">{avisoHorario}</p>}
-            {guiaTurno && <p className="field-hint">{guiaTurno}</p>}
+            {tramosTurno.length > 0 && <p className="field-hint">
+              Tramos disponibles del turno {turnoInfo.nombre} · {tramosTurno.map(t => t.inicio + '–' + t.fin).join(', ')}
+            </p>}
             <p className="field-hint">Horario de Ecuador continental.</p>
           </>}
 
@@ -433,7 +393,7 @@ export default function ReservasPanel({ docente, franjaInicial }) {
             <button
               type="submit"
               className="btn-primary"
-              disabled={!laboratorio || !fecha || (mostrarHorario && (!hayTramos || Boolean(avisoHorario))) || (paso === 2 && equipoId === null)}
+              disabled={!laboratorio || !fecha || ((docente || paso > 0) && !puedeContinuar) || (paso === 2 && equipoId === null)}
             >
               {docente ? 'Enviar solicitud' : ['Continuar', 'Ver equipos', 'Confirmar reserva'][paso]}
             </button>

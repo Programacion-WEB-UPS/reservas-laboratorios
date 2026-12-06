@@ -23,6 +23,7 @@ function migrarCodigoUnicoPorLaboratorio() {
   db.exec('PRAGMA foreign_keys = OFF');
   try {
     db.exec('BEGIN IMMEDIATE');
+    const secuencia = db.prepare("SELECT seq FROM sqlite_sequence WHERE name = 'equipos'").get();
     db.exec(`
       CREATE TABLE equipos_nueva (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -37,13 +38,17 @@ function migrarCodigoUnicoPorLaboratorio() {
       DROP TABLE equipos;
       ALTER TABLE equipos_nueva RENAME TO equipos;
     `);
+    if (secuencia) {
+      db.prepare("INSERT INTO sqlite_sequence (name, seq) SELECT 'equipos', ? WHERE NOT EXISTS (SELECT 1 FROM sqlite_sequence WHERE name = 'equipos')").run(secuencia.seq);
+      db.prepare("UPDATE sqlite_sequence SET seq = MAX(seq, ?) WHERE name = 'equipos'").run(secuencia.seq);
+    }
     const erroresFk = db.prepare('PRAGMA foreign_key_check').all();
     if (erroresFk.length > 0) {
       throw new Error('Error de integridad referencial al migrar la tabla equipos.');
     }
     db.exec('COMMIT');
   } catch (error) {
-    db.exec('ROLLBACK');
+    if (db.isTransaction) db.exec('ROLLBACK');
     throw error;
   } finally {
     db.exec('PRAGMA foreign_keys = ON');
