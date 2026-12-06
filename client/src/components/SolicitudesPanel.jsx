@@ -1,18 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { consultarReservas } from '../services/reservas.js';
 
-export default function SolicitudesPanel() {
-  const [solicitudes, setSolicitudes] = useState([]);
-  const [ocupado, setOcupado] = useState(true);
+export default function SolicitudesPanel({ solicitudes, cargando, errorCarga, alDecidir }) {
+  const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState('');
   const [mensaje, setMensaje] = useState('');
-
-  useEffect(() => {
-    consultarReservas('/pendientes')
-      .then(setSolicitudes)
-      .catch(err => setError(err.message))
-      .finally(() => setOcupado(false));
-  }, []);
 
   async function decidir(evento, id) {
     evento.preventDefault();
@@ -23,7 +15,7 @@ export default function SolicitudesPanel() {
     setMensaje('');
     try {
       const resultado = await consultarReservas('/' + id + '/decision', 'PATCH', datos);
-      setSolicitudes(lista => lista.filter(solicitud => solicitud.id !== id));
+      alDecidir(id);
       setMensaje('Solicitud #' + id + ': ' + resultado.estado);
     } catch (err) {
       setError(err.message);
@@ -39,10 +31,10 @@ export default function SolicitudesPanel() {
         <p>Revisa las solicitudes enviadas por docentes y registra tu decisión con un mensaje claro.</p>
       </div>
 
-      {error && <p role="alert">{error}</p>}
+      {(error || errorCarga) && <p role="alert">{error || errorCarga}</p>}
       {mensaje && <p role="status">{mensaje}</p>}
 
-      {!ocupado && !error && !solicitudes.length && (
+      {!cargando && !error && !errorCarga && !solicitudes.length && (
         <p className="empty-state">No hay solicitudes pendientes.</p>
       )}
 

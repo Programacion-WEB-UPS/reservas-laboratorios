@@ -12,6 +12,7 @@ import SolicitudesPanel from './SolicitudesPanel.jsx';
 import NotificacionesPanel from './NotificacionesPanel.jsx';
 
 import { contarMisNotificacionesNoLeidas } from '../services/notificaciones.js';
+import { consultarReservas } from '../services/reservas.js';
 
 function RoleShell({
   roleClass,
@@ -20,6 +21,7 @@ function RoleShell({
   apiStatus,
   onLogout,
   navItems,
+  solicitudesPendientes = 0,
   seccion,
   onSelect,
   title,
@@ -66,6 +68,11 @@ function RoleShell({
               onClick={() => onSelect(item.id)}
             >
               {item.label}
+              {item.id === 'solicitudes' && solicitudesPendientes > 0 && (
+                <span className="nav-aviso-contador" aria-label={solicitudesPendientes + ' pendientes'}>
+                  {solicitudesPendientes}
+                </span>
+              )}
               {item.id === 'notificaciones' && noLeidas > 0 && (
                 <span className="nav-aviso-contador" aria-label={noLeidas + ' sin leer'}>{noLeidas}</span>
               )}
@@ -142,6 +149,42 @@ function usarSeccion(rol, usuarioId, opciones, inicial) {
 
 export function AdminPanel({ usuario, apiStatus, onLogout }) {
   const [seccion, setSeccion] = usarSeccion('admin', usuario.id, ADMIN_NAV, 'usuarios');
+  const [solicitudes, setSolicitudes] = useState([]);
+  const [cargando, setCargando] = useState(true);
+  const [errorSolicitudes, setErrorSolicitudes] = useState('');
+  const [revisionSolicitudes, setRevisionSolicitudes] = useState(0);
+
+  useEffect(() => {
+    let peticion;
+    async function actualizarSolicitudes() {
+      peticion?.abort();
+      const controller = new AbortController();
+      peticion = controller;
+      try {
+        const pendientes = await consultarReservas('/pendientes', 'GET', undefined, controller.signal);
+        if (controller.signal.aborted) return;
+        setSolicitudes(pendientes);
+        setErrorSolicitudes('');
+      } catch (err) {
+        if (!controller.signal.aborted) setErrorSolicitudes(err.message);
+      } finally {
+        if (!controller.signal.aborted) setCargando(false);
+      }
+    }
+    actualizarSolicitudes();
+    const intervalo = setInterval(actualizarSolicitudes, 10_000);
+    window.addEventListener('focus', actualizarSolicitudes);
+    return () => {
+      peticion?.abort();
+      clearInterval(intervalo);
+      window.removeEventListener('focus', actualizarSolicitudes);
+    };
+  }, [usuario.id, seccion, revisionSolicitudes]);
+
+  function quitarSolicitud(id) {
+    setSolicitudes(lista => lista.filter(solicitud => solicitud.id !== id));
+    setRevisionSolicitudes(revision => revision + 1);
+  }
 
   return (
     <RoleShell
@@ -151,12 +194,16 @@ export function AdminPanel({ usuario, apiStatus, onLogout }) {
       apiStatus={apiStatus}
       onLogout={onLogout}
       navItems={ADMIN_NAV}
+      solicitudesPendientes={solicitudes.length}
       seccion={seccion}
       onSelect={setSeccion}
       title="Panel de Administrador"
       subtitle={`Bienvenido, ${usuario.nombre} (${usuario.correo}).`}
     >
-      {seccion === 'solicitudes' && <SolicitudesPanel />}
+      {seccion === 'solicitudes' && (
+        <SolicitudesPanel solicitudes={solicitudes} cargando={cargando}
+          errorCarga={errorSolicitudes} alDecidir={quitarSolicitud} />
+      )}
       {seccion === 'usuarios' && <UserManagement currentUserId={usuario.id} />}
       {seccion === 'laboratorios' && <LaboratorioManagement />}
       {seccion === 'equipos' && <EquipoManagement />}
